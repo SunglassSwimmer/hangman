@@ -14,7 +14,14 @@ project's GitHub page once GitHub Pages is turned on).
 
 ## Where things are
 
-Everything lives in one file: `index.html`.
+Everything lives in one file: `index.html`, except the recorded voices.
+
+- **Recorded voices** (the `audio` folder): real voices made once with ElevenLabs for every line the game always
+  says the same way. `audio/manifest.json` says which file is which line; the game falls back to the device's own
+  voice for anything without a recording (a kid's name, a friend's word). To make recordings for new words or
+  lines, ask Claude to "make the voices": it exports the list from `spokenLines()` and runs `make-voices.ps1`,
+  which only makes what's missing. The cast (narrator Clara, Klaus Marshal, Gérard Jamie, Margot Elizabeth,
+  Pip Ziggy, the kid's character Lily or Austin) is at the top of `make-voices.ps1`.
 
 - **Look and colors**: the `<style>` section at the top
 - **Settings** (the faded backdrop each game takes place in): `SETTINGS`, plus the `backdrop-...` groups in the drawing
@@ -28,7 +35,7 @@ Everything lives in one file: `index.html`.
 - **Difficulty modes** (and what gets drawn on each wrong guess): `MODES`. The kids' levels are `little`
   (Big Kids, ages 4-5) and `easy` (Even Bigger Kids, ages 6-8).
 - **Letters read aloud for kids** (what the device says when a letter is tapped, and the voice it uses): `sayLetter`,
-  `spellOut`; each character's voice, accent and pace: `CHARACTER_VOICES` (the slow learning voice: `SPEECH_RATE`); how busy the kids' levels get: `KID_GAG_LIMIT`, `KID_GAG_GAP`, `KID_CROWD`;
+  `spellOut`; each character's voice, accent and pace when there's no recording: `CHARACTER_VOICES` (the slow learning voice: `SPEECH_RATE`); how busy the kids' levels get: `KID_GAG_LIMIT`, `KID_GAG_GAP`, `KID_CROWD`;
   Big Kids' 🙋 Ask Pip! hint (a word that starts with the next letter, then a glowing button) is `askPip` (`LETTER_EXAMPLES`, `ASKS_PER_WORD`);
   tapping things in the kids' levels: `TAP_LINES`, `GIGGLES`, plus the cloud (rains on Klaus, `RAIN_CLOUD`) and Pip's
   balloon (changes color, `BALLOON_COLOR_NAMES`); each right letter's celebration: `celebrateLetter`;

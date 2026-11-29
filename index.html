@@ -4103,7 +4103,8 @@
     gerard: { lang: "fr", pitch: 0.95, rate: 1.0, male: true },
     margot: { lang: "en-gb", pitch: 1.1, rate: 1.0 },
     pip:    { lang: "en", pitch: 1.5,  rate: 1.1 },
-    hero:   { lang: "en", pitch: 1.3,  rate: 1.05 },  // the kid's own character, giggling
+    herogirl: { lang: "en", pitch: 1.3, rate: 1.05 },  // the kid's own character, giggling (girl or boy, to match)
+    heroboy:  { lang: "en", pitch: 1.2, rate: 1.05 },
     crowd:  { lang: "en", pitch: 1.15, rate: 1.05 }   // animals and other visitors
   };
   // The learning voice: a touch slower for the youngest
@@ -4120,12 +4121,44 @@
     speechSynthesis.addEventListener("voiceschanged", pickVoices); // some browsers load their voices late
   }
 
+  // ---- Recorded voices ----
+  // Lines the game always says the same way (letters, kids' words, Pip's hints, the characters' lines) have real
+  // recordings in the audio folder, made once with ElevenLabs (see make-voices.ps1). audio/manifest.json maps each
+  // "voice|line" to its file. Anything else (a kid's name, a friend's word) falls back to the device's voice.
+  let voiceClips = null;
+  fetch("audio/manifest.json").then((r) => (r.ok ? r.json() : null)).then((m) => { voiceClips = m; }).catch(() => {});
+  const voiceEl = new Audio();
+  // Phones only let sound play after a tap, so the first tap anywhere "unlocks" the player for later lines
+  document.addEventListener("pointerdown", function unlock() {
+    voiceEl.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=";
+    voiceEl.play().catch(() => {});
+    document.removeEventListener("pointerdown", unlock);
+  });
+  const cleanSpeech = (text) => text.replace(/\*/g, "").replace(/\s+/g, " ").trim(); // "*TOOT TOOT*" is read as "toot toot"
+  // The kid's own character sounds like a girl or a boy, to match the one they picked
+  const heroVoice = () => ($("scene").dataset.gender === "female" ? "herogirl" : "heroboy");
+
+  function playRecording(who, line) {
+    const file = voiceClips && voiceClips[`${who || "narrator"}|${line}`];
+    if (!file) return false;
+    try { speechSynthesis.cancel(); } catch (e) {}
+    voiceEl.pause();
+    voiceEl.src = "audio/" + file;
+    voiceEl.playbackRate = !who && game && game.modeKey === "little" ? 0.9 : 1; // learning lines a touch slower for the youngest
+    voiceEl.play().catch(() => {});
+    return true;
+  }
+
   // who: a character (see CHARACTER_VOICES) to speak in their voice; leave it out for the slow, clear learning voice
   function speak(text, who) {
-    if (muted || !("speechSynthesis" in window) || !text) return;
+    if (muted || !text) return;
+    const line = cleanSpeech(text);
+    if (playRecording(who, line)) return;
+    if (!("speechSynthesis" in window)) return;
     try {
+      voiceEl.pause();
       speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text.replace(/\*/g, "")); // "*TOOT TOOT*" is read as "toot toot"
+      const u = new SpeechSynthesisUtterance(line);
       const style = CHARACTER_VOICES[who];
       const voice = style ? characterVoice[who] : bestVoice;
       if (voice) { u.voice = voice; u.lang = voice.lang; }
@@ -4133,6 +4166,24 @@
       if (style) u.pitch = style.pitch;
       speechSynthesis.speak(u);
     } catch (e) {}
+  }
+
+  // Every line that has (or should have) a recording, with the voice that says it. make-voices.ps1 uses this list.
+  function spokenLines() {
+    const lines = new Map();
+    const add = (who, text) => { const line = cleanSpeech(text); lines.set(`${who}|${line}`, { who, text: line }); };
+    for (const l of "abcdefghijklmnopqrstuvwxyz") {
+      add("narrator", `${letterName(l)}.`);
+      add("pip", findSpeech(l));
+      for (const [word] of LETTER_EXAMPLES[l]) add("pip", pipClueSpeech(l, word));
+    }
+    for (const e of KID_WORDS) { add("narrator", e.clue); add("narrator", wordCardSpeech(e.w, e)); }
+    PIP_ENCOURAGE.forEach((t) => add("pip", t));
+    for (const [who, list] of Object.entries(TAP_LINES)) list.forEach((t) => add(who, t));
+    GIGGLES.forEach((t) => { add("herogirl", t); add("heroboy", t); });
+    Object.values(BALLOON_COLOR_NAMES).forEach((name) => add("pip", `Ooh, ${name}!`));
+    [...RAIN_DRY_LINES, ...RAIN_WET_LINES].forEach((t) => add("klaus", t));
+    return [...lines.values()];
   }
   // A speech bubble that's also read out loud (for kids who can't read the bubbles yet)
   function sayAloud(who, text) {
@@ -4604,10 +4655,10 @@
     }
   }
 
+  // What's read aloud for a word: in the kids' levels it's spelled out first. (The Word Zoo reads the same thing.)
+  const wordCardSpeech = (word, info, kid = true) => `${kid ? spellOut(word) : `${word}.`} ${info.def || ""} ${info.ex || ""}`;
   function speakWordCard() {
-    const info = game.info;
-    const word = game.mode.kid ? spellOut(game.word) : `${game.word}.`;
-    speak(`${word} ${info.def || ""} ${info.ex || ""}`);
+    speak(wordCardSpeech(game.word, game.info, game.mode.kid));
   }
   $("wcSpeak").addEventListener("click", speakWordCard);
   $("hearBtn").addEventListener("click", () => speak(game.spokenHint));
@@ -5022,7 +5073,7 @@
         tile.innerHTML = '<span class="semoji"></span><span class="sname"></span>';
         tile.querySelector(".semoji").textContent = zoo[e.w] ? e.pic : "❓";
         tile.querySelector(".sname").textContent = zoo[e.w] ? e.w : "???";
-        if (zoo[e.w]) tile.addEventListener("click", () => speak(`${spellOut(e.w)} ${e.def || ""}`));
+        if (zoo[e.w]) tile.addEventListener("click", () => speak(wordCardSpeech(e.w, e)));
         grid.appendChild(tile);
       }
       box.appendChild(details);
@@ -5539,6 +5590,10 @@
     v: [["violin", "🎻"], ["volcano", "🌋"]], w: [["whale", "🐳"], ["watermelon", "🍉"]], x: [["fox", "🦊"], ["box", "📦"]],
     y: [["yo-yo", "🪀"], ["yarn", "🧶"]], z: [["zebra", "🦓"], ["zipper", "🤐"]]
   };
+  const PIP_ENCOURAGE = ["You can do it! Try one!", "Have a go! Any letter!", "I think you know this one!"];
+  const clueWhere = (letter) => (letter === "x" ? "end" : "start"); // no common words start with X
+  const pipClueSpeech = (letter, word) => `It's the letter at the ${clueWhere(letter)} of... ${word}! ${word}!`;
+  const findSpeech = (letter) => `Find the ${letterName(letter)}!`;
   const nextLetter = () => [...game.word].find((ch) => /[a-z]/.test(ch) && !game.guessed.has(ch));
 
   function askPip() {
@@ -5547,20 +5602,19 @@
     const next = nextLetter();
     if (!next) return;
     game.asks = (game.asks || 0) + 1;
-    if (game.asks > ASKS_PER_WORD) return sayAloud("pip", pick(["You can do it! Try one!", "Have a go! Any letter!", "I think you know this one!"]));
+    if (game.asks > ASKS_PER_WORD) return sayAloud("pip", pick(PIP_ENCOURAGE));
     if (game.asks === 1) {
       // A word that uses the letter (and isn't the word they're solving)
       const [word, pic] = LETTER_EXAMPLES[next].find(([w]) => w !== game.word) || LETTER_EXAMPLES[next][0];
-      const where = next === "x" ? "end" : "start"; // no common words start with X
       play("pop");
-      say("pip", `It's the letter at the ${where} of ${pic} ${escapeHtml(word)}!`);
-      speak(`It's the letter at the ${where} of... ${word}! ${word}!`, "pip");
+      say("pip", `It's the letter at the ${clueWhere(next)} of ${pic} ${escapeHtml(word)}!`);
+      speak(pipClueSpeech(next, word), "pip");
       return;
     }
     // Second ask: the button glows
     const key = document.querySelector(`.key[data-letter="${next}"]`);
     if (key) key.classList.add("nudge");
-    sayAloud("pip", `Find the ${letterName(next)}!`);
+    sayAloud("pip", findSpeech(next));
   }
   $("askBtn").addEventListener("click", askPip);
 
@@ -5599,7 +5653,7 @@
     play("giggle");
     const giggle = pick(GIGGLES);
     sayOver(head, giggle);
-    speak(giggle, "hero");
+    speak(giggle, heroVoice());
   });
   // The crowd says hello
   for (const who of PEASANTS) $(who).addEventListener("click", () => {
@@ -5621,6 +5675,8 @@
   // Tap the cloud and it rains on Klaus, and only Klaus. Sometimes he remembers his umbrella.
   const RAIN_CLOUD = `<path d="M-22 6 q-11 0 -9 -9 q2 -9 13 -7 q5 -10 16 -5 q11 -5 14 6 q10 2 6 10 q-2 5 -8 5 Z" fill="#adb5bd"/>
     <g class="rain" stroke="#7aa5d6" stroke-width="2"><path d="M-16 12 l-3 9 M-6 14 l-3 9 M4 12 l-3 9 M14 14 l-3 9 M-11 26 l-3 9 M-1 28 l-3 9 M9 26 l-3 9"/></g>`;
+  const RAIN_DRY_LINES = ["Ha! Not today, cloud!", "I came prepared!"];
+  const RAIN_WET_LINES = ["Achtung! I'm soaked!", "Why always ME?!", "Brrr! Who did zat?!"];
   let lastShower = -Infinity;
   $("cloud").addEventListener("click", () => {
     if (performance.now() - lastShower < 3500 || crowdAway || !canTap($("cloud"))) return; // one shower at a time
@@ -5637,11 +5693,11 @@
       if (dry) {
         klaus.classList.add("brolly");
         play("pop");
-        setTimeout(() => { if (game === g) sayAloud("klaus", pick(["Ha! Not today, cloud!", "I came prepared!"])); }, 1700); // after the rain, so his bubble doesn't hide it
+        setTimeout(() => { if (game === g) sayAloud("klaus", pick(RAIN_DRY_LINES)); }, 1700); // after the rain, so his bubble doesn't hide it
       } else {
         replay(klaus, "hop");
         play("splat");
-        setTimeout(() => { if (game === g) sayAloud("klaus", pick(["Achtung! I'm soaked!", "Why always ME?!", "Brrr! Who did zat?!"])); }, 1700);
+        setTimeout(() => { if (game === g) sayAloud("klaus", pick(RAIN_WET_LINES)); }, 1700);
         for (let i = 0; i < 3; i++) setTimeout(() => leaveMark('<path class="drip" d="M0 0 q-3 5 0 7 q3 -2 0 -7 Z" fill="#7aa5d6" stroke="none"/>', [168 + i * 8, 150]), i * 200);
       }
     }, 700);
