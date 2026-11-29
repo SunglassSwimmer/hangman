@@ -18,7 +18,8 @@ Everything lives in one file: `index.html`, except the recorded voices.
 
 - **Recorded voices** (the `audio` folder): real voices made once with ElevenLabs for every line the game always
   says the same way. `audio/manifest.json` says which file is which line; the game falls back to the device's own
-  voice for anything without a recording (a kid's name, a friend's word). To make recordings for new words or
+  voice for anything without a recording (a kid's name, a friend's word). The grown-up modes stay silent, except
+  the word card's 🔊 Hear it button, which pronounces Prison Mode's big words (`pronounceSpeech`). To make recordings for new words or
   lines, ask Claude to "make the voices": it exports the list from `spokenLines()` and runs `make-voices.ps1`,
   which only makes what's missing. The cast (narrator Clara, Klaus Marshal, Gérard Jamie, Margot Elizabeth,
   Pip Ziggy, the kid's character Lily or Austin) is at the top of `make-voices.ps1`.

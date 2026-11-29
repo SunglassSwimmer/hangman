@@ -4178,6 +4178,7 @@
       for (const [word] of LETTER_EXAMPLES[l]) add("pip", pipClueSpeech(l, word));
     }
     for (const e of KID_WORDS) { add("narrator", e.clue); add("narrator", wordCardSpeech(e.w, e)); }
+    for (const e of SOLO_WORDS.prison) add("narrator", pronounceSpeech(e.w)); // how to say the big words
     PIP_ENCOURAGE.forEach((t) => add("pip", t));
     for (const [who, list] of Object.entries(TAP_LINES)) list.forEach((t) => add(who, t));
     GIGGLES.forEach((t) => { add("herogirl", t); add("heroboy", t); });
@@ -4657,8 +4658,11 @@
 
   // What's read aloud for a word: in the kids' levels it's spelled out first. (The Word Zoo reads the same thing.)
   const wordCardSpeech = (word, info, kid = true) => `${kid ? spellOut(word) : `${word}.`} ${info.def || ""} ${info.ex || ""}`;
+  // Kids hear the word spelled out with its meaning. Grown-ups just hear how the word is pronounced
+  // (only when they tap "Hear it": the grown-up modes are otherwise silent).
+  const pronounceSpeech = (word) => `${word}.`;
   function speakWordCard() {
-    speak(wordCardSpeech(game.word, game.info, game.mode.kid));
+    speak(game.mode.kid ? wordCardSpeech(game.word, game.info) : pronounceSpeech(game.word));
   }
   $("wcSpeak").addEventListener("click", speakWordCard);
   $("hearBtn").addEventListener("click", () => speak(game.spokenHint));
