@@ -24,8 +24,14 @@ Everything lives in one file: `index.html`, except the recorded voices.
   which only makes what's missing. The cast (narrator Clara, Klaus Marshal, Gérard Jamie, Margot Elizabeth,
   Pip Ziggy, the kid's character Lily or Austin) is at the top of `make-voices.ps1`.
 
+- **The home screen** is split into views: a launch pad (▶ Play, ⚡ Quick game and tiles), then three steps to start
+  a game (difficulty, character, play), plus a view per tile. `VIEWS`, `setView`, `renderPad`
+- **Results sent back to the puzzle maker**: the "Tell them how you did" message carries a `#r=` link that records
+  the result in the maker's rivalries and scoreboard. `resultLink`, `receiveResult`
 - **Look and colors**: the `<style>` section at the top
-- **Settings** (the faded backdrop each game takes place in): `SETTINGS`, plus the `backdrop-...` groups in the drawing
+- **Settings** (the faded backdrop each game takes place in): `SETTINGS`, plus the `backdrop-...` groups in the drawing.
+  Players can pick one in the character builder or leave it a surprise: `PLACES`
+- **A crowd member hinting at the kids' word** (once a game, after `HINT_AFTER` guesses): `characterHint`, `HINT_TEMPLATES`
 - **Drawings** (gallows, blob, crowd, bird, sun, Olivia, Gary): the `<svg>` inside the game screen
 - **What the characters say**: `CAST`, `SNATCH_LINES` and `RETURN_LINES` in the `<script>` section
 - **Spectators** (who shows up, where they stand, what they say): `SPECTATORS` and `SPECTATOR_SLOTS`

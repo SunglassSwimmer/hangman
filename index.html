@@ -99,6 +99,22 @@
   .howto:not([open]) { padding-top: 10px; padding-bottom: 10px; }
   .howto:not([open]) summary h2 { font-size: 1.4rem; }
   .flash-card { animation: flashcard 1.2s ease-out; }
+  /* The home screen's views: the launch pad with its tiles, and a bar to step back and forth */
+  .offview { display: none !important; }
+  .playbtn { font-size: 1.8rem; padding: 16px; margin-top: 0; }
+  #quickPlayBtn { font-size: 1.1rem; padding: 9px; margin-top: 10px; }
+  .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 14px; }
+  .tile {
+    display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 8px; cursor: pointer;
+    background: var(--card); color: var(--ink); font: inherit; border: 2px solid var(--ink);
+    border-radius: 18px 14px 20px 12px / 14px 20px 12px 18px; box-shadow: 3px 3px 0 var(--ink);
+  }
+  .tile:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+  .tile .temoji { font-size: 1.8rem; line-height: 1.1; }
+  .tile b { font-size: 1.1rem; font-weight: 400; }
+  .tile small { color: var(--muted); font-size: .9rem; min-height: 1.1em; }
+  .viewnav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 0 8px; }
+  .navstep { color: var(--muted); text-align: center; flex: 1; }
   @keyframes flashcard { 0%, 30% { box-shadow: 0 0 0 4px var(--yellow), 4px 4px 0 var(--ink); } 100% { box-shadow: 4px 4px 0 var(--ink); } }
   .linkbox {
     word-break: break-all; font-size: .9rem; background: var(--paper); border: 2px dashed var(--ink);
@@ -229,7 +245,10 @@
   [data-extras~="partyhat"] .opt-partyhat, [data-extras~="flower"] .opt-flower,
   [data-extras~="chain"] .opt-chain, [data-extras~="scarf"] .opt-scarf,
   [data-extras~="viking"] .opt-viking, [data-extras~="wizard"] .opt-wizard, [data-extras~="heromask"] .opt-heromask,
-  [data-extras~="bunny"] .opt-bunny, [data-extras~="unicorn"] .opt-unicorn, [data-extras~="bow"] .opt-bow { display: inline; }
+  [data-extras~="bunny"] .opt-bunny, [data-extras~="unicorn"] .opt-unicorn, [data-extras~="bow"] .opt-bow,
+  [data-extras~="catears"] .opt-catears, [data-extras~="piratehat"] .opt-piratehat, [data-extras~="tiara"] .opt-tiara,
+  [data-extras~="chefhat"] .opt-chefhat, [data-extras~="antlers"] .opt-antlers, [data-extras~="wings"] .opt-wings,
+  [data-extras~="sunhat"] .opt-sunhat, [data-extras~="headphones"] .opt-headphones { display: inline; }
   /* Tapping your character makes them giggle */
   .giggle { transform-box: fill-box; transform-origin: 50% 100%; animation: giggle .5s ease-in-out; }
   @keyframes giggle { 20% { transform: rotate(-9deg); } 45% { transform: rotate(8deg); } 70% { transform: rotate(-5deg); } }
@@ -629,16 +648,37 @@
     <p class="sub">A game of words, peasants &amp; suspicious cows</p>
     <div class="title-cow" id="titleCow"></div>
 
+    <!-- The home screen is split into views (see setView): this launch pad, the three steps to start a game
+         (difficulty, then character, then play), and one view for each tile. -->
+    <div class="card" id="padCard">
+      <button class="btn playbtn" id="playBtn">▶ Play</button>
+      <button class="btn secondary hidden" id="quickPlayBtn"></button>
+      <div class="tiles">
+        <button class="tile" data-view="daily"><span class="temoji">🗓️</span><b>Daily Puzzle</b><small id="tileDaily"></small></button>
+        <button class="tile" data-view="zoo"><span class="temoji">🦁</span><b>Word Zoo</b><small id="tileZoo"></small></button>
+        <button class="tile" data-view="stickers"><span class="temoji">📒</span><b>Stickers</b><small id="tileStickers"></small></button>
+        <button class="tile" data-view="rivals" id="tileRivalsBtn"><span class="temoji">🏆</span><b>Rivalries</b><small id="tileRivals"></small></button>
+        <button class="tile" data-view="gallery" id="tileGalleryBtn"><span class="temoji">🖼️</span><b>Henri's Gallery</b><small id="tileGallery"></small></button>
+        <button class="tile" data-view="howto"><span class="temoji">❓</span><b>How it works</b><small>The basics</small></button>
+      </div>
+    </div>
+
+    <div class="viewnav hidden" id="viewNav">
+      <button class="chip" id="navBack">← Back</button>
+      <span class="navstep" id="navStep"></span>
+      <button class="chip hidden" id="navNext">Next →</button>
+    </div>
+
     <!-- How it works: open for someone's first few visits, then just a line they can tap to open again.
          Tapping a step scrolls down to it. -->
     <details class="card howto" id="howto">
       <summary><h2>How it works</h2></summary>
       <ol class="steps">
-        <li><button data-jump="stepMode"><span class="num">1</span><span><b>Pick a difficulty</b><small>From big kids to word nerds</small></span></button></li>
-        <li><button data-jump="stepChar"><span class="num">2</span><span><b>Choose who's on the rope</b><small>Dress them up to look like your friend 😈</small></span></button></li>
-        <li><button data-jump="stepPlay"><span class="num">3</span><span><b>Send a secret word</b><small>Turn it into a link and text it to a friend, or play a random word yourself</small></span></button></li>
+        <li><button data-jump="mode"><span class="num">1</span><span><b>Pick a difficulty</b><small>From big kids to word nerds</small></span></button></li>
+        <li><button data-jump="char"><span class="num">2</span><span><b>Choose who's on the rope</b><small>Dress them up to look like your friend 😈</small></span></button></li>
+        <li><button data-jump="play"><span class="num">3</span><span><b>Play, or send a secret word</b><small>Play a random word yourself, or turn yours into a link and text it to a friend</small></span></button></li>
       </ol>
-      <p class="note">Short on time? Try today's Daily Puzzle right below.</p>
+      <p class="note">Short on time? Try today's Daily Puzzle from the home screen.</p>
     </details>
 
     <div class="card" id="dailyCard">
@@ -689,14 +729,22 @@
         <div class="optrow"><b>Body</b><div class="chips" id="bodyChips"></div></div>
         <div class="optrow"><b>Extras</b><div class="chips" id="extraChips"></div><p class="note" id="unlockNote"></p></div>
         <div class="optrow"><b>Shirt</b><div class="chips" id="shirtChips"></div></div>
+        <div class="optrow"><b>Where they play</b><div class="chips" id="placeChips"></div></div>
         <div class="dressup-actions">
           <button class="btn" id="surpriseBtn">🎲 Surprise me</button>
         </div>
       </div>
+      <button class="btn" data-goto="play">Next: let's play →</button>
+    </div>
+
+    <div class="card" id="soloCard">
+      <h2>▶ Play by yourself</h2>
+      <p>Guess a random word that the game picks.</p>
+      <button class="btn playbtn" id="soloBtn">▶ Play!</button>
     </div>
 
     <div class="card" id="stepPlay">
-      <h2><span class="num">3</span> Challenge a friend</h2>
+      <h2>...or challenge a friend</h2>
       <p>Your word is turned into a link. Text it to a friend so they can try to guess it.</p>
       <label for="nameInput">Your name</label>
       <input id="nameInput" maxlength="20" placeholder="e.g. Boris" autocomplete="off">
@@ -721,11 +769,6 @@
       <button class="btn" id="makeBtn">Make my link</button>
     </div>
 
-    <div class="card">
-      <h2>...or play by yourself</h2>
-      <p>Guess a random word that the game picks.</p>
-      <button class="btn secondary" id="soloBtn">Play a random word</button>
-    </div>
 
     <div class="card hidden" id="rivalCard">
       <h2>🏆 Rivalries</h2>
@@ -961,6 +1004,10 @@
 
         <!-- body -->
         <g class="piece" data-piece="body">
+          <g class="opt opt-wings" fill="#cfe8ff" fill-opacity=".85" stroke-width="1.8">
+            <path d="M114 100 Q86 78 84 100 Q86 118 114 112 Z"/><path d="M114 112 Q92 124 98 136 Q108 138 116 120 Z"/>
+            <path d="M142 100 Q170 78 172 100 Q170 118 142 112 Z"/><path d="M142 112 Q164 124 158 136 Q148 138 140 120 Z"/>
+          </g>
           <path class="shirt torso" d="M128 90 C146 90 147 112 145 124 C143 135 113 135 111 124 C109 112 110 90 128 90 Z"/>
           <!-- the Yoked body type: a broad V-shaped torso with pecs -->
           <g class="yoked-only">
@@ -1226,6 +1273,37 @@
           </g>
           <path class="opt opt-heromask" fill-rule="evenodd" fill="#e63946" stroke-width="1.8"
                 d="M107 64 q21 -7 42 0 v9 q-21 7 -42 0 Z M116 68.5 a4 3 0 1 0 8 0 a4 3 0 1 0 -8 0 Z M132 68.5 a4 3 0 1 0 8 0 a4 3 0 1 0 -8 0 Z"/>
+          <g class="opt opt-catears">
+            <path d="M108 50 L113 26 L126 42 Z M148 50 L143 26 L130 42 Z" fill="#f4a261"/>
+            <path d="M111 44 L114 32 L121 41 Z M145 44 L142 32 L135 41 Z" fill="#ffafcc" stroke="none"/>
+          </g>
+          <g class="opt opt-piratehat">
+            <path d="M100 52 Q104 30 128 28 Q152 30 156 52 Q142 44 128 44 Q114 44 100 52 Z" fill="#2b2d42"/>
+            <path d="M104 50 Q128 40 152 50" stroke="#ffd166" stroke-width="2"/>
+            <circle cx="128" cy="36" r="3.4" fill="#fff" stroke-width="1"/><path d="M124 41 l8 -3 M124 38 l8 3" stroke="#fff" stroke-width="1.2"/>
+          </g>
+          <g class="opt opt-tiara">
+            <path d="M113 48 l4 -9 l5 6 l6 -12 l6 12 l5 -6 l4 9 Z" fill="#e9c46a"/>
+            <circle cx="128" cy="38" r="2" fill="#ff8fab" stroke="none"/><circle cx="118" cy="43" r="1.5" fill="#4cc9f0" stroke="none"/><circle cx="138" cy="43" r="1.5" fill="#4cc9f0" stroke="none"/>
+          </g>
+          <g class="opt opt-chefhat">
+            <rect x="114" y="34" width="28" height="14" rx="2" fill="#fff"/>
+            <circle cx="117" cy="30" r="8" fill="#fff"/><circle cx="128" cy="24" r="10" fill="#fff"/><circle cx="139" cy="30" r="8" fill="#fff"/>
+            <path d="M114 44 h28" stroke-width="1.5"/>
+          </g>
+          <g class="opt opt-antlers" stroke="#8b5a2b" stroke-width="3.5">
+            <path d="M116 44 L108 26 M110 30 L102 26 M112 36 L104 36"/>
+            <path d="M140 44 L148 26 M146 30 L154 26 M144 36 L152 36"/>
+          </g>
+          <g class="opt opt-sunhat">
+            <ellipse cx="128" cy="46" rx="32" ry="7" fill="#f6d365"/>
+            <path d="M110 46 Q110 26 128 26 Q146 26 146 46 Z" fill="#f6d365"/>
+            <path d="M110 42 Q128 46 146 42" stroke="#ff8fab" stroke-width="3"/>
+          </g>
+          <g class="opt opt-headphones">
+            <path d="M104 64 Q104 32 128 32 Q152 32 152 64" stroke-width="4"/>
+            <rect x="98" y="56" width="10" height="16" rx="4" fill="#4d7cff"/><rect x="148" y="56" width="10" height="16" rx="4" fill="#4d7cff"/>
+          </g>
           <g class="opt opt-bunny">
             <ellipse cx="116" cy="26" rx="6.5" ry="17" fill="#fff" transform="rotate(-12 116 26)"/>
             <ellipse cx="116" cy="27" rx="3" ry="12" fill="#ffafcc" stroke="none" transform="rotate(-12 116 27)"/>
@@ -2091,8 +2169,10 @@
   // The bird only lives on the gallows once the beam is built
   const birdIsHome = () => $("birdHome").classList.contains("on") && !birdBusy;
 
+  let bubbleHeldUntil = 0; // an important line (like a hint) isn't talked over until this time
   function say(who, text, stays) {
     if (crowdAway && who !== "bird") return; // they're off buying ice cream
+    if (!stays && performance.now() < bubbleHeldUntil) return;
    const bubble = $("bubble");
     bubble.classList.remove("show");
     bubble.innerHTML = text;
@@ -2102,7 +2182,7 @@
     replay($(who), "hop");
     if (who === "klaus" && Math.random() < 0.4) play("toot");
     clearTimeout(bubbleTimer);
-    if (!stays) bubbleTimer = setTimeout(() => bubble.classList.remove("show"), 2800);
+    if (!stays) bubbleTimer = setTimeout(() => bubble.classList.remove("show"), game && game.mode.kid ? 5500 : 2800); // longer for kids, so a grown-up can read it aloud
   }
 
   // ---------- Olivia the snail (and Gary the eagle) ----------
@@ -4177,7 +4257,7 @@
       add("pip", findSpeech(l));
       for (const [word] of LETTER_EXAMPLES[l]) add("pip", pipClueSpeech(l, word));
     }
-    for (const e of KID_WORDS) { add("narrator", e.clue); add("narrator", wordCardSpeech(e.w, e)); }
+    for (const e of KID_WORDS) { add("narrator", e.clue); add("narrator", wordCardSpeech(e.w, e)); add(hintSpeaker(e.w), characterHintSpeech(e.w, e.clue)); }
     for (const e of SOLO_WORDS.prison) add("narrator", pronounceSpeech(e.w)); // how to say the big words
     PIP_ENCOURAGE.forEach((t) => add("pip", t));
     for (const [who, list] of Object.entries(TAP_LINES)) list.forEach((t) => add(who, t));
@@ -4624,7 +4704,43 @@
       : `🪢 Hangman: I ${how} as ${game.character.name}${game.from ? ` in ${game.from}'s puzzle` : ""}! ${squares}`;
     const s = game.opponent && loadScores()[scoreKey(game.opponent)];
     if (s) text += `\n🏆 ${game.opponent} ${s.them} – ${s.me} Me`;
+    if (game.opponent && !game.daily) text += `\n👉 Tap to see it in your game: ${resultLink()}`;
     return text;
+  }
+
+  // ---------- Results that travel back to the puzzle maker ----------
+  // There's no server, so the result rides in a link in the "Tell them how you did" message. When the puzzle maker
+  // taps it, their game records it in their rivalries and scoreboard.
+  function resultLink() {
+    return location.href.split("#")[0] + "#r=" + encodePuzzle({
+      w: game.word, by: loadName() || "Your friend", m: game.modeKey, x: game.wrong, t: Date.now(),
+      r: game.rescue ? "rescued" : game.won ? "won" : "lost"
+    });
+  }
+
+  function receiveResult(code) {
+    const p = decodePuzzle(code);
+    if (typeof p.w !== "string" || !/^[a-z' -]+$/.test(p.w) || !["won", "lost", "rescued"].includes(p.r)) throw new Error("bad result");
+    const by = (typeof p.by === "string" ? p.by : "Your friend").slice(0, 20) || "Your friend";
+    const W = p.w.toUpperCase(), wrong = Number.isInteger(p.x) ? p.x : 0;
+    // Each result only counts once, even if the link is tapped again
+    const seen = loadJSON("hangman-results-seen", []);
+    const id = `${by}|${p.w}|${p.t}`;
+    if (!seen.includes(id)) {
+      saveJSON("hangman-results-seen", [id, ...seen].slice(0, 200));
+      logRival(by, { w: p.w, m: MODES[p.m] ? p.m : "regular", r: "they" + p.r, x: wrong });
+      const scores = loadScores();
+      const s = scores[scoreKey(by)] || { me: 0, them: 0 };
+      if (p.r === "lost") s.me++; else s.them++;
+      scores[scoreKey(by)] = s;
+      saveScores(scores);
+    }
+    showScreen("home");
+    renderHome();
+    showToast(p.r === "won" ? `📬 ${by} solved your word ${W} with ${wrong} wrong guess${wrong === 1 ? "" : "es"} ✅`
+      : p.r === "rescued" ? `📬 ${by} got rescued at the last second on ${W} 📜`
+      : `📬 ${W} stumped ${by}! 💀`);
+    setView("rivals");
   }
 
   $("shareResultBtn").addEventListener("click", async () => {
@@ -4750,7 +4866,10 @@
   // Most extras are free. These are earned: some by winning games, some by collecting words in the Word Zoo.
   const UNLOCKS = [
     { extra: "viking", wins: 3 }, { extra: "wizard", wins: 6 }, { extra: "heromask", wins: 10 },
-    { extra: "bunny", words: 5 }, { extra: "unicorn", words: 12 }, { extra: "bow", words: 20 }
+    { extra: "catears", words: 3 }, { extra: "bunny", words: 5 }, { extra: "piratehat", words: 8 },
+    { extra: "unicorn", words: 12 }, { extra: "tiara", words: 16 }, { extra: "bow", words: 20 },
+    { extra: "chefhat", words: 25 }, { extra: "antlers", words: 30 }, { extra: "wings", words: 40 },
+    { extra: "sunhat", words: 50 }, { extra: "headphones", words: 60 }
   ];
   const stats = loadJSON("hangman-stats", { games: 0, wins: 0 });
   const zooWords = () => Object.keys(loadJSON("hangman-zoo", {})).length;
@@ -4897,7 +5016,10 @@
       for (const e of r.log.slice(0, 5)) {
         const li = document.createElement("li");
         const W = e.w.toUpperCase(), em = MODES[e.m] ? MODES[e.m].emoji : "";
-        const what = { sent: `You sent ${W}`, won: `You guessed ${W} ✅`, lost: `${W} got you 💀`, rescued: `Rescued on ${W} 📜` }[e.r] || W;
+        const what = {
+          sent: `You sent ${W}`, won: `You guessed ${W} ✅`, lost: `${W} got you 💀`, rescued: `Rescued on ${W} 📜`,
+          theywon: `They guessed your ${W} ✅`, theylost: `Your ${W} stumped them 💀`, theyrescued: `They got rescued on your ${W} 📜`
+        }[e.r] || W;
         li.textContent = `${shortDate(e.d)} · ${what} ${em}`;
         ul.appendChild(li);
       }
@@ -4921,11 +5043,15 @@
 
   // Where a game takes place. To add one: draw a "backdrop-..." group in the scene, and show it in the CSS.
   const SETTINGS = ["green", "castle", "town"];
+  // The player can pick one in the character builder, or leave it as a surprise (picked at random each game)
+  const PLACES = { surprise: "🎲 Surprise me", green: "🌳 Village green", castle: "🏰 Castle", town: "🏘️ Town square" };
+  let chosenPlace = "surprise";
+  try { if (PLACES[localStorage.getItem("hangman-place")]) chosenPlace = localStorage.getItem("hangman-place"); } catch (e) {}
 
   // Show the lasting effects of past games in the scene
   function applyWorld() {
     const sc = $("scene");
-    sc.dataset.setting = pick(SETTINGS);
+    sc.dataset.setting = chosenPlace === "surprise" ? pick(SETTINGS) : chosenPlace;
     game.hadBandage = world.klausBandage > 0;
     sc.classList.toggle("bandaged", game.hadBandage);
     for (const t of ["beret", "baguette"]) sc.classList.toggle("nest-" + t, world.nest.includes(t));
@@ -5107,6 +5233,7 @@
     renderRivals();
     renderGallery();
     refreshExtraChips();
+    renderPad();
   }
 
   // ---- Quick mode: skip the cart entrance ----
@@ -5131,12 +5258,54 @@
   saveJSON("hangman-visits", visits);
   $("howto").open = visits <= HOWTO_OPEN_VISITS;
 
-  // Each step scrolls down to its section (and makes it glow)
-  document.querySelectorAll(".steps button").forEach((btn) => btn.addEventListener("click", () => {
-    const card = $(btn.dataset.jump);
-    card.scrollIntoView({ block: "start" });
-    replay(card, "flash-card");
-  }));
+  // ---------- The home screen's views ----------
+  // The launch pad, then three steps to start a game, plus one view per tile. Each view shows these cards:
+  const VIEWS = {
+    pad: ["padCard"], mode: ["stepMode"], char: ["stepChar"], play: ["soloCard", "stepPlay"],
+    daily: ["dailyCard"], zoo: ["zooCard"], stickers: ["stickerCard"], rivals: ["rivalCard"], gallery: ["galleryCard"], howto: ["howto"]
+  };
+  const STEPS = { mode: "Step 1 of 3: difficulty", char: "Step 2 of 3: character", play: "Step 3 of 3: play" };
+  const BACK = { mode: "pad", char: "mode", play: "char" };  // everything else goes back to the launch pad
+  const NEXT = { mode: "char", char: "play" };
+  let homeView = "pad";
+
+  function setView(view) {
+    homeView = view;
+    const shown = new Set(VIEWS[view]);
+    for (const ids of Object.values(VIEWS)) for (const id of ids) $(id).classList.toggle("offview", !shown.has(id));
+    $("viewNav").classList.toggle("hidden", view === "pad");
+    $("navStep").textContent = STEPS[view] || "";
+    $("navBack").textContent = BACK[view] && view !== "mode" ? "← Back" : "← Home";
+    $("navNext").classList.toggle("hidden", !NEXT[view]);
+    if (view === "howto") $("howto").open = true;
+    window.scrollTo(0, 0);
+  }
+  $("navBack").addEventListener("click", () => setView(BACK[homeView] || "pad"));
+  $("navNext").addEventListener("click", () => setView(NEXT[homeView]));
+  $("playBtn").addEventListener("click", () => setView("mode"));
+  document.querySelectorAll(".tile").forEach((tile) => tile.addEventListener("click", () => setView(tile.dataset.view)));
+  document.querySelectorAll("[data-goto]").forEach((btn) => btn.addEventListener("click", () => setView(btn.dataset.goto)));
+  // "How it works" steps jump straight to that step
+  document.querySelectorAll(".steps button").forEach((btn) => btn.addEventListener("click", () => setView(btn.dataset.jump)));
+
+  // The launch pad's tiles show a little of what's inside, and empty ones are hidden
+  function renderPad() {
+    $("tileDaily").textContent = liveStreak() > 1 ? `🔥 ${liveStreak()}-day streak` : "Today's words";
+    const words = Object.keys(zoo).length;
+    $("tileZoo").textContent = words ? `${words} word${words === 1 ? "" : "s"}` : "Start collecting!";
+    $("tileStickers").textContent = `${stickersSeen.size} of ${STICKERS.length}`;
+    const rivalsShown = !$("rivalCard").classList.contains("hidden");
+    $("tileRivalsBtn").classList.toggle("hidden", !rivalsShown);
+    $("tileRivals").textContent = rivalsShown ? `${$("rivals").children.length} friend${$("rivals").children.length === 1 ? "" : "s"}` : "";
+    const galleryShown = !$("galleryCard").classList.contains("hidden");
+    $("tileGalleryBtn").classList.toggle("hidden", !galleryShown);
+    $("tileGallery").textContent = galleryShown ? `${$("gallery").children.length} painting${$("gallery").children.length === 1 ? "" : "s"}` : "";
+    // One tap to play again with the same difficulty and character
+    const last = loadMode();
+    $("quickPlayBtn").classList.toggle("hidden", !MODES[last]);
+    if (MODES[last]) $("quickPlayBtn").textContent = `⚡ Quick game: ${MODES[last].emoji} ${MODES[last].name}`;
+  }
+  $("quickPlayBtn").addEventListener("click", () => { selectMode(loadMode()); startSolo(); });
 
   // ---------- Home screen: picking a difficulty ----------
   let currentLink = "";
@@ -5162,7 +5331,10 @@
     $("hintLabel").textContent = label;
     $("hintInput").placeholder = placeholder;
   }
-  document.querySelectorAll(".mode").forEach((btn) => btn.addEventListener("click", () => selectMode(btn.dataset.mode)));
+  document.querySelectorAll(".mode").forEach((btn) => btn.addEventListener("click", () => {
+    selectMode(btn.dataset.mode);
+    if (homeView === "mode") setTimeout(() => setView("char"), 250); // on to step 2
+  }));
   selectMode(selectedMode);
 
   // ---------- Home screen: picking who's on the rope ----------
@@ -5228,10 +5400,12 @@
     // these three are earned by winning games (see UNLOCKS)
     viking: "🪓 Viking helmet", wizard: "🧙 Wizard hat", heromask: "🦸 Hero mask",
     // and these three by learning words in the kids' levels (see UNLOCKS)
-    bunny: "🐰 Bunny ears", unicorn: "🦄 Unicorn horn", bow: "🎀 Big bow"
+    bunny: "🐰 Bunny ears", unicorn: "🦄 Unicorn horn", bow: "🎀 Big bow",
+    catears: "🐱 Cat ears", piratehat: "🏴‍☠️ Pirate hat", tiara: "👸 Tiara", chefhat: "👨‍🍳 Chef hat",
+    antlers: "🦌 Antlers", wings: "🧚 Fairy wings", sunhat: "👒 Sun hat", headphones: "🎧 Headphones"
   };
   // Extras that can't be worn together (only one thing on the eyes, one thing on top of the head)
-  const CLASHES = [["glasses", "shades", "eyepatch", "heromask"], ["cowboy", "partyhat", "crown", "viking", "wizard", "bunny", "unicorn", "bow"]];
+  const CLASHES = [["glasses", "shades", "eyepatch", "heromask"], ["cowboy", "partyhat", "crown", "viking", "wizard", "bunny", "unicorn", "bow", "catears", "piratehat", "tiara", "chefhat", "antlers", "sunhat", "headphones"]];
   const SHIRTS = ["#e63946", "#ff9f1c", "#ffd166", "#2a9d8f", "#4d7cff", "#c77dff", "#3d3d3d"];
   const SKINS = ["#ffe0bd", "#f1c27d", "#e0ac69", "#c68642", "#a0663e", "#8d5524"];
   const HAIRS = ["#2b1d14", "#4a3728", "#8b5a2b", "#b5523b", "#e07a3f", "#f6d365", "#b8b8b8", "#f1f1f1", "#ff8fab", "#4d7cff"];
@@ -5328,8 +5502,22 @@
     $("shirtChips").appendChild(swatch);
   }
 
+  for (const [key, label] of Object.entries(PLACES)) {
+    const chip = makeChip(label, () => {
+      chosenPlace = key;
+      try { localStorage.setItem("hangman-place", key); } catch (e) {}
+      document.querySelectorAll("#placeChips .chip").forEach((c) => c.classList.toggle("on", c.dataset.place === key));
+    });
+    chip.dataset.place = key;
+    chip.classList.toggle("on", key === chosenPlace);
+    $("placeChips").appendChild(chip);
+  }
+
   function toggleExtra(key) {
-    if (isLocked(key)) return showToast(`🔒 Win ${UNLOCKS.find((u) => u.extra === key).wins} games to unlock this.`);
+    if (isLocked(key)) {
+      const u = UNLOCKS.find((x) => x.extra === key);
+      return showToast(u.wins ? `🔒 Win ${u.wins} games to unlock this.` : `🔒 Learn ${u.words} words in the kids' levels to unlock this.`);
+    }
     const extras = new Set(selectedLook.extras);
     if (extras.has(key)) {
       extras.delete(key);
@@ -5434,8 +5622,9 @@
 
   function goHome() {
     stopEntrance();
-    history.replaceState(null, "", location.pathname + location.search);
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
     renderHome();
+    setView("pad");
     showScreen("home");
   }
 
@@ -5495,6 +5684,7 @@
     if ("speechSynthesis" in window) speechSynthesis.cancel();
     $("hearBtn").classList.toggle("hidden", !(mode.kid && hint));
     $("wordCard").classList.add("hidden");
+    $("shareResultBtn").textContent = from && !extra.daily ? `📣 Tell ${from} how you did` : "📣 Share your result";
     $("stamp").textContent = mode.kid ? "LAST TRY!" : "LAST CHANCE!";
     $("bribeBtn").innerHTML = mode.kid
       ? "🎺 Ask Klaus for a letter <small>(it costs a balloon)</small>"
@@ -5594,6 +5784,27 @@
     v: [["violin", "🎻"], ["volcano", "🌋"]], w: [["whale", "🐳"], ["watermelon", "🍉"]], x: [["fox", "🦊"], ["box", "📦"]],
     y: [["yo-yo", "🪀"], ["yarn", "🧶"]], z: [["zebra", "🦓"], ["zipper", "🤐"]]
   };
+  // ---------- Kids' levels: once a game, a crowd member thinks out loud about the clue ----------
+  // Each kids' word always gets the same character (so the line can be recorded ahead of time)
+  const HINT_TEMPLATES = {
+    klaus:  (c) => `Hmm... ${c}? Ja, I sink so.`,
+    gerard: (c) => `Ooh la la! Could it be... ${c}?`,
+    margot: (c) => `Here's a hint, dear: ${c}.`,
+    pip:    (c) => `Psst! I think it's ${c}!`
+  };
+  const HINT_AFTER = 3; // guesses before the hint
+  const hintClue = (clue) => clue.replace(/[!.?]+$/, "").replace(/^./, (ch) => ch.toLowerCase());
+  const hintSpeaker = (word) => { const i = KID_WORDS.findIndex((e) => e.w === word); return PEASANTS[(i < 0 ? word.length : i) % PEASANTS.length]; };
+  const characterHintSpeech = (word, clue) => HINT_TEMPLATES[hintSpeaker(word)](hintClue(clue));
+  function characterHint() {
+    if (!game || game.over || !game.mode.kid || !game.spokenHint || crowdAway) return;
+    const who = hintSpeaker(game.word);
+    replay($(who), "hop");
+    bubbleHeldUntil = 0;
+    sayAloud(who, characterHintSpeech(game.word, game.spokenHint));
+    bubbleHeldUntil = performance.now() + 5500; // nobody talks over the hint while a grown-up reads it out
+  }
+
   const PIP_ENCOURAGE = ["You can do it! Try one!", "Have a go! Any letter!", "I think you know this one!"];
   const clueWhere = (letter) => (letter === "x" ? "end" : "start"); // no common words start with X
   const pipClueSpeech = (letter, word) => `It's the letter at the ${clueWhere(letter)} of... ${word}! ${word}!`;
@@ -5787,6 +5998,7 @@
       return say("pip", "Psst! Here's a picture to help!");
     }
     reactToGuess(letter, correct);
+    if (game.mode.kid && !game.hinted && game.history.length === HINT_AFTER) { game.hinted = true; soon(characterHint, 1600); }
     // In the kids' levels, each gag has to pass gag(): at most two a game, spaced out, favoring ones not seen lately.
     // (Grown-up modes aren't limited.)
     const gag = (id) => gagOk(id) && (gagStarted(id), true);
@@ -5951,6 +6163,11 @@
 
   // ---------- Open a puzzle from a link ----------
   function route() {
+    const result = location.hash.match(/^#r=(.+)$/);
+    if (result) {
+      try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+      try { return receiveResult(result[1]); } catch (e) { showScreen("home"); return showToast("That result link looks broken."); }
+    }
     const match = location.hash.match(/^#g=(.+)$/);
     if (!match) return showScreen("home");
     try {
@@ -5980,11 +6197,12 @@
                 { taunts: { lose: text(p.t), win: text(p.q) }, opponent: from, info: { def: meaning } });
     } catch (e) {
       showScreen("home");
-      showError("That puzzle link looks broken. Ask your friend to send it again.");
+      showToast("That puzzle link looks broken. Ask your friend to send it again.");
     }
   }
   window.addEventListener("hashchange", route);
   renderHome();
+  setView("pad");
   route();
 </script>
 </body>
