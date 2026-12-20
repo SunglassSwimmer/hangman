@@ -574,7 +574,7 @@ window.VOICE_CLIPS = {
     "narrator|koala.":  "narrator-478cf2f3a9f1.mp3",
     "narrator|koala. K, O, A, L, A. koala! A koala lives in trees in Australia and sleeps most of the day. The koala hugged the tree branch.":  "narrator-9abb750c9483.mp3",
     "narrator|kowtow.":  "narrator-5ae6b57d7033.mp3",
-    "narrator|ks":  "narrator-1274694ff548.mp3",
+    "narrator|ksss":  "narrator-6173e3ff04bd.mp3",
     "narrator|kuh":  "narrator-4adac93fc5af.mp3",
     "narrator|kwuh":  "narrator-1b710703fcc2.mp3",
     "narrator|L.":  "narrator-71beda2cd3d4.mp3",

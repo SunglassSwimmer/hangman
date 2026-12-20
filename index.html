@@ -5996,14 +5996,14 @@
   // ---------- Kids' levels: hearing a word slowly, one sound at a time ("fff... rrr... ah... guh... frog!") ----------
   // Only offered for words where every letter makes its one simple sound, like c-a-t or f-r-o-g, so it never teaches
   // something misleading. Words with letter teams (sh, ee, oo, ck, ar...), a double letter, or a vowel that changes its
-  // sound (a silent e, a vowel at the end, "ol", "al") don't get the button.
+  // sound (a silent e, a vowel at the end, "ol", "al"), or a silent letter (lamb, knot, wrap) don't get the button.
   const LETTER_SOUNDS = {
     a: "aa", b: "buh", c: "kuh", d: "duh", e: "eh", f: "fff", g: "guh", h: "huh", i: "ih", j: "juh", k: "kuh", l: "lll", m: "mmm",
-    n: "nnn", o: "ah", p: "puh", q: "kwuh", r: "rrr", s: "sss", t: "tuh", u: "uh", v: "vvv", w: "wuh", x: "ks", y: "yuh", z: "zzz"
+    n: "nnn", o: "ah", p: "puh", q: "kwuh", r: "rrr", s: "sss", t: "tuh", u: "uh", v: "vvv", w: "wuh", x: "ksss", y: "yuh", z: "zzz"
   };
   const canSoundOut = (word) =>
     /^[a-z]{2,5}$/.test(word) && (word.match(/[aeiou]/g) || []).length === 1 && !/[aeiou]$/.test(word) &&
-    !/(sh|ch|th|ck|ng|wh|ph|qu|ar|or|er|ir|ur|ow|aw|ew|ol|al|wa|wo|y)/.test(word) && !/(.)\1/.test(word);
+    !/(sh|ch|th|ck|ng|wh|ph|qu|ar|or|er|ir|ur|ow|aw|ew|ol|al|wa|wo|y|mb|kn|wr|gn)/.test(word) && !/(.)\1/.test(word);
   let soundingOut = false;
   async function soundOut() {
     const word = game && game.word;
