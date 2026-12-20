@@ -89,7 +89,7 @@ $json = $manifest | ConvertTo-Json
 # Recordings no line uses any more (a word was removed or reworded) are deleted, so the game doesn't carry dead weight
 $used = @{}; foreach ($f in $manifest.Values) { $used[$f] = $true }
 $stale = @(Get-ChildItem $OutDir -Filter *.mp3 | Where-Object { -not $used[$_.Name] })
-if ($stale.Count -and $todo.Count -gt 0 -and $failed -eq 0) {
+if ($stale.Count -and $failed -eq 0) {
   $stale | Remove-Item -Force
   Write-Host ("Removed {0} recordings that are no longer used." -f $stale.Count)
 }

@@ -2156,28 +2156,24 @@
     if (/\b(ze|zis|zat|zey|zere|zese)\b/i.test(text)) return ["klaus", "gerard"][n % 2];
     return ["margot", "pip"][n % 2];
   }
-  const sayAny = (text, stays) => say(lineSpeaker(text), text, stays);
+  const sayAny = (text, stays, voiced) => say(lineSpeaker(text), text, stays, voiced);
 
   // ---- Grown-up modes: the crowd's recorded voices. Off unless the player turns them on with the 🗣️ button. ----
-  // Only lines with a recording are spoken (never the device voice); lines with a name, a word or a number in them
-  // stay as text. The same line isn't voiced again for a while, so the jokes don't wear thin.
+  // Only two moments are voiced: the opening, when the cart wheels the character in (the tease and the line after it),
+  // and the crowd's comment on the win or loss at the end. Everything else stays a text bubble.
+  // Only lines with a recording are spoken (never the device voice).
   let charVoices = false;
   try { charVoices = localStorage.getItem("hangman-charvoices") === "1"; } catch (e) {}
-  const VOICE_GAP = 1500;        // milliseconds between voiced lines, at least
-  const VOICE_NO_REPEAT = 15;    // a line isn't voiced again until this many other lines have been
-  const voicedRecently = [];
-  let lastVoiced = -Infinity;
+  let crowdQueue = null; // a voiced line (bubble and voice) waiting for the one before it to finish
+  // Is a crowd voice talking right now? Then the next voiced line waits its turn, so nobody gets cut off mid-sentence
+  const crowdTalking = (who) => charVoices && !muted && game && !game.mode.kid && PEASANTS.includes(who) && !voiceEl.paused && !voiceEl.ended;
   // What's said out loud: the bubble's words without the *stage directions* (Klaus's toot is a sound effect anyway)
   const crowdSpeech = (text) => cleanSpeech(text.replace(/\*[^*]*\*/g, " "));
   function voiceLine(who, text) {
     if (!charVoices || muted || !game || game.mode.kid || !PEASANTS.includes(who) || /[<&]/.test(text)) return;
     const line = crowdSpeech(text);
-    const now = performance.now();
-    if (!line || now - lastVoiced < VOICE_GAP || voicedRecently.includes(line)) return;
-    if (!playRecording(who, line)) return;
-    lastVoiced = now;
-    voicedRecently.push(line);
-    if (voicedRecently.length > VOICE_NO_REPEAT) voicedRecently.shift();
+    if (!line || !voiceClips || !voiceClips[`${who}|${line}`]) return;
+    playRecording(who, line);
   }
   const MOOS = ["Moo!", "MOOOO!", "Moo?", "Moo-la-la!", "Bonjour. Moo.", "Mooove aside!"];
 
@@ -2256,14 +2252,23 @@
       return say(pick(PEASANTS), line, kind === "win" || kind === "lose");
     }
     const who = Math.random() < 0.15 && birdIsHome() ? "bird" : pick(PEASANTS);
-    say(who, pick(CAST[who][kind]), kind === "win" || kind === "lose");
+    const end = kind === "win" || kind === "lose";
+    say(who, pick(CAST[who][kind]), end, end); // the comment on the win or loss is voiced
   }
 
   // The bird only lives on the gallows once the beam is built
   const birdIsHome = () => $("birdHome").classList.contains("on") && !birdBusy;
 
   let bubbleHeldUntil = 0; // an important line (like a hint) isn't talked over until this time
-  function say(who, text, stays) {
+  // voiced: one of the moments the 🗣️ character voices speak (see voiceLine)
+  function say(who, text, stays, voiced) {
+    if (voiced && crowdTalking(who)) { // wait for the line that's playing, then show and say this one together
+      const g = game;
+      const next = () => { crowdQueue = null; if (game === g) say(who, text, stays, true); };
+      crowdQueue = next;
+      setTimeout(() => { if (crowdQueue === next) next(); }, 6000); // never wait forever
+      return;
+    }
     if (crowdAway && who !== "bird") return; // they're off buying ice cream
     if (!stays && performance.now() < bubbleHeldUntil) return;
    const bubble = $("bubble");
@@ -2273,7 +2278,7 @@
     void bubble.offsetWidth;
     bubble.classList.add("show");
     replay($(who), "hop");
-    voiceLine(who, text);
+    if (voiced) voiceLine(who, text);
     if (who === "klaus" && Math.random() < 0.4) play("toot");
     clearTimeout(bubbleTimer);
     if (!stays) bubbleTimer = setTimeout(() => bubble.classList.remove("show"), game && game.mode.kid ? 5500 : 2800); // longer for kids, so a grown-up can read it aloud
@@ -4097,13 +4102,13 @@
     // The crowd has opinions
     if (t > IN && !entrance.said[0]) {
       entrance.said[0] = true;
-      if (game.mode.kid) welcomeKid(); else sayAny(pick(entrance.character.tease));
+      if (game.mode.kid) welcomeKid(); else sayAny(pick(entrance.character.tease), false, true);
     }
-    if (t > IN + 1600 && !entrance.said[1]) {
+    if (t > IN + 1600 && !entrance.said[1] && !crowdTalking("klaus")) { // (after the tease has finished being said aloud)
       entrance.said[1] = true;
       // Sometimes someone brings up what happened last time
       if (game.callback) sayCallback(game.callback);
-      else { const who = pick(PEASANTS); say(who, pick(game.mode.kid ? KID_ENTRANCE : ENTRANCE_LINES[who])); }
+      else { const who = pick(PEASANTS); say(who, pick(game.mode.kid ? KID_ENTRANCE : ENTRANCE_LINES[who]), false, true); }
     }
 
     // Throw lettuce
@@ -4397,33 +4402,13 @@
     return [...lines.values()];
   }
 
-  // The grown-up modes' crowd lines (for the 🗣️ character voices). Lines with a name, a word or a number in them are left out.
+  // The grown-up modes' crowd lines that are voiced (for the 🗣️ character voices): the teases and entrance lines
+  // when the cart wheels the character in, and the comments on a win or a loss
   function crowdLines(add) {
-    const fixed = (text) => !/\$\{|<|&/.test(text);
-    const each = (who, list) => (list || []).forEach((t) => fixed(t) && add(who, t));
     for (const who of PEASANTS) {
-      Object.values(CAST[who]).forEach((list) => each(who, list));
-      for (const pool of [SNATCH_LINES, MISS_LINES, RETURN_LINES, CHARM_LINES, FETCH_LINES, REGINALD_LINES, CRASH_LINES, MUTTI_LINES,
-        SWAP_LINES, DRUNK_LINES, WIFE_LINES, UMBRELLA_LINES, PAINTING_LINES, POOP_LINES, UFO_LINES, ENTRANCE_LINES]) each(who, pool[who]);
+      [...CAST[who].win, ...CAST[who].lose, ...ENTRANCE_LINES[who]].forEach((t) => add(who, t));
     }
-    each("klaus", STREAK_LINES.cold);
-    each("pip", SPY_MISS_LINES);
-    each("margot", GARDEN_LINES);
-    // lines any of them could say: each is said by one (see lineSpeaker)
-    const shared = ["Five in a row! Amazing!", ...STREAK_LINES.hot, ...FIRST_VOWEL];
-    for (const byKind of Object.values(LETTER_LINES)) Object.values(byKind).forEach((list) => shared.push(...list));
-    for (const key of Object.keys(CHARACTERS)) for (const g of ["m", "f"]) shared.push(...(charInfo(key, g).tease || []));
-    for (const r of Object.values(RESCUES)) shared.push(...(r.outrage || []));
-    shared.forEach((t) => fixed(t) && add(lineSpeaker(t), t));
-    // ...and the one-off lines written straight into the gags: say("klaus", "...") and the ["pip", "..."] pairs in the chats.
-    // They're read from the game's own code, so new ones are picked up automatically.
-    const code = [...document.scripts].map((s) => s.textContent).join("\n");
-    const quoted = /"((?:[^"\\\n]|\\.)*)"/g;
-    for (const m of code.matchAll(/\bsay\("(klaus|gerard|margot|pip)",([^\n]*)/g)) {
-      // (spoken lines have a capital or punctuation; that skips code words on the same line, like discover("garden"))
-      for (const q of m[2].replace(/`[^`]*`/g, "").matchAll(quoted)) if (/[A-Z.!?,']/.test(q[1])) add(m[1], q[1].replace(/\\(.)/g, "$1"));
-    }
-    for (const m of code.matchAll(/\["(klaus|gerard|margot|pip)",\s*"((?:[^"\\\n]|\\.)*)"\]/g)) add(m[1], m[2].replace(/\\(.)/g, "$1"));
+    for (const key of Object.keys(CHARACTERS)) for (const g of ["m", "f"]) (charInfo(key, g).tease || []).forEach((t) => add(lineSpeaker(t), t));
   }
   // A speech bubble that's also read out loud (for kids who can't read the bubbles yet)
   function sayAloud(who, text) {
@@ -4456,11 +4441,11 @@
     charVoices = !charVoices;
     try { localStorage.setItem("hangman-charvoices", charVoices ? "1" : "0"); } catch (e) {}
     updateVoicesButton();
-    showToast(charVoices ? "🗣️ Character voices on" : "🗣️ Character voices off");
+  voiceEl.addEventListener("ended", () => { if (crowdQueue) setTimeout(() => crowdQueue && crowdQueue(), 250); }); // a short breath between lines    showToast(charVoices ? "🗣️ Character voices on" : "🗣️ Character voices off");
     if (!charVoices) voiceEl.pause();
   });
   updateVoicesButton();
-
+  voiceEl.addEventListener("ended", () => { if (crowdQueue) setTimeout(() => crowdQueue && crowdQueue(), 250); }); // a short breath between lines
   // ---------- A smarter crowd ----------
   const LETTER_LINES = {
     q: { right: ["A Q?! Who DOES that?!"], wrong: ["Q?! Bold move.", "Q. Interesting choice. Wrong, but interesting."] },
@@ -5977,7 +5962,7 @@
     setTimeout(() => {
       if (game !== g || game.history.length) return;
       if (game.callback) sayCallback(game.callback);
-      else if (mode.kid) welcomeKid(); else sayAny(pick(character.tease));
+      else if (mode.kid) welcomeKid(); else sayAny(pick(character.tease), false, true);
     }, 600);
   }
 

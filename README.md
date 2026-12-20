@@ -20,11 +20,12 @@ Everything lives in one file: `index.html`, except the recorded voices.
   says the same way. `audio/manifest.js` says which file is which line (a script rather than plain JSON, so the voices also work when `index.html` is opened straight from the folder); the game falls back to the device's own
   voice for anything without a recording (a kid's name, a friend's word). The grown-up modes are silent by default,
   except the word card's 🔊 Hear it button, which pronounces Prison Mode's big words (`pronounceSpeech`). The 🗣️ button
-  (grown-up modes only, off until tapped, remembered) gives the crowd their recorded voices: `voiceLine`, `charVoices`,
-  `crowdLines` (which lines get recorded; it also reads one-off `say("klaus", "...")` lines straight from the code).
-  Only recorded lines are spoken; lines with a name, word or number stay text. `*Stage directions*` aren't read out
-  (`crowdSpeech`), the same line isn't voiced again soon (`VOICE_NO_REPEAT`), and lines any of the crowd could say are
-  always said by the same one (`lineSpeaker`, `sayAny`). To make recordings for new words or
+  (grown-up modes only, off until tapped, remembered) gives the crowd their recorded voices at just two moments: the
+  opening, when the cart wheels the character in (the tease and the line after it), and the comment on the win or
+  loss. Those `say(...)` calls pass `voiced`; everything else stays a text bubble. See `voiceLine`, `charVoices`,
+  `crowdLines` (which lines get recorded). A voiced line waits for the one before it to finish (`crowdQueue`);
+  `*stage directions*` aren't read out (`crowdSpeech`); lines any of the crowd could say are always said by the same
+  one (`lineSpeaker`, `sayAny`). To make recordings for new words or
   lines, ask Claude to "make the voices": it exports the list from `spokenLines()` and runs `make-voices.ps1`,
   which only makes what's missing. The cast (narrator Clara, Klaus Marshal, Gérard Jamie, Margot Elizabeth,
   Pip Ziggy, the kid's character Lily or Austin) is at the top of `make-voices.ps1`.
