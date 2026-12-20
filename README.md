@@ -18,8 +18,13 @@ Everything lives in one file: `index.html`, except the recorded voices.
 
 - **Recorded voices** (the `audio` folder): real voices made once with ElevenLabs for every line the game always
   says the same way. `audio/manifest.js` says which file is which line (a script rather than plain JSON, so the voices also work when `index.html` is opened straight from the folder); the game falls back to the device's own
-  voice for anything without a recording (a kid's name, a friend's word). The grown-up modes stay silent, except
-  the word card's 🔊 Hear it button, which pronounces Prison Mode's big words (`pronounceSpeech`). To make recordings for new words or
+  voice for anything without a recording (a kid's name, a friend's word). The grown-up modes are silent by default,
+  except the word card's 🔊 Hear it button, which pronounces Prison Mode's big words (`pronounceSpeech`). The 🗣️ button
+  (grown-up modes only, off until tapped, remembered) gives the crowd their recorded voices: `voiceLine`, `charVoices`,
+  `crowdLines` (which lines get recorded; it also reads one-off `say("klaus", "...")` lines straight from the code).
+  Only recorded lines are spoken; lines with a name, word or number stay text. `*Stage directions*` aren't read out
+  (`crowdSpeech`), the same line isn't voiced again soon (`VOICE_NO_REPEAT`), and lines any of the crowd could say are
+  always said by the same one (`lineSpeaker`, `sayAny`). To make recordings for new words or
   lines, ask Claude to "make the voices": it exports the list from `spokenLines()` and runs `make-voices.ps1`,
   which only makes what's missing. The cast (narrator Clara, Klaus Marshal, Gérard Jamie, Margot Elizabeth,
   Pip Ziggy, the kid's character Lily or Austin) is at the top of `make-voices.ps1`.
@@ -56,7 +61,9 @@ Everything lives in one file: `index.html`, except the recorded voices.
 - **Characters** (who's on the rope, and how the crowd teases them): `CHARACTERS`, plus the
   `char-...` groups in the drawing
 - **Dress-up options** (faces, extras, shirt colors): `FACES`, `EXTRAS`, `SHIRTS`, plus the
-  `face-...` and `opt-...` groups in the drawing
+  `face-...` and `opt-...` groups in the drawing; body types: `BODIES`. The robot body (called "Robot" in the kids'
+  levels and "T9" for grown-ups, `robotName`) is drawn from a friend's text-message doodle `*(° ; °)*`: its parts
+  are the `robot-only` groups and `robotface` in the drawing. It replaced the old "Yoked" body.
 - **Random words**: `SOLO_WORDS`. Words in the kids' levels (Big Kids and Even Bigger Kids) have a theme (`PACKS`), a picture, a clue, a kid-friendly
   meaning and a sentence; Prison Mode words have a crossword-style clue, a definition and an origin.
 - **Kind crowd lines for kids**: `KIND_LINES`, `KID_GREETINGS`, `KID_ENTRANCE`

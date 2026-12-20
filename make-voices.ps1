@@ -74,7 +74,8 @@ foreach ($l in $todo) {
 }
 
 # The manifest: every line that has a recording
-$manifest = [ordered]@{}
+# (case-sensitive, so "Boooo!" and "BOOOO!" stay two different lines)
+$manifest = New-Object System.Collections.Specialized.OrderedDictionary ([StringComparer]::Ordinal)
 foreach ($l in ($lines | Sort-Object who, text)) {
   if (-not $VOICES.ContainsKey($l.who)) { continue }
   $name = FileFor $l.who $l.text

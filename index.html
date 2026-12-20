@@ -260,16 +260,26 @@
   .giggle { transform-box: fill-box; transform-origin: 50% 100%; animation: giggle .5s ease-in-out; }
   @keyframes giggle { 20% { transform: rotate(-9deg); } 45% { transform: rotate(8deg); } 70% { transform: rotate(-5deg); } }
 
-  /* The Yoked body type swaps in a V-shaped torso and beefs up the arms */
-  .yoked-only { display: none; }
-  [data-body="yoked"] .yoked-only { display: inline; }
-  [data-body="yoked"] .torso { display: none; }
-  [data-body="yoked"] [data-piece="larm"] { transform: translateX(-6px); }
-  [data-body="yoked"] [data-piece="rarm"] { transform: translateX(6px); }
-  [data-body="yoked"] [data-piece="larm"] > path:first-child,
-  [data-body="yoked"] [data-piece="rarm"] > path:first-child { stroke-width: 7; }
-  [data-body="yoked"] [data-piece="lleg"] { transform: translateX(-3px); }
-  [data-body="yoked"] [data-piece="rleg"] { transform: translateX(3px); }
+  /* The Robot body type ("T9" in the grown-up modes), drawn from a doodle a friend made in a text message:
+         ‾ ‾
+       *(° ; °)*
+         _| |_
+     o_/       \_o
+          ☰|☰
+         // \\
+        //   \\
+     5☰/       \=5
+     It swaps in its own head, neck, chest, arms and legs. Hair is hidden; hats, glasses and the rest still fit,
+     and the moods still show on its face. Its resting "Normal" face is the doodle's ° ; ° */
+  .robot-only, .robotface { display: none; }
+  [data-body="robot"] .robot-only { display: inline; }
+  .scene[data-mood="calm"][data-face="normal"][data-body="robot"] .robotface { display: inline; }
+  [data-body="robot"] .torso, [data-body="robot"] .hand, [data-body="robot"] .shoe, [data-body="robot"] .opt-pants,
+  [data-body="robot"] [data-piece="larm"] > path:first-child, [data-body="robot"] [data-piece="rarm"] > path:first-child,
+  [data-body="robot"] [data-piece="lleg"] > path:first-child, [data-body="robot"] [data-piece="rleg"] > path:first-child,
+  [data-body="robot"] [data-piece="head"] > .skin, [data-body="robot"] [data-piece="head"] .hair,
+  [data-body="robot"] .face-normal, [data-body="robot"] [data-piece="body"] .char { display: none !important; } /* the ☰|☰ vents replace chest decorations */
+  .scene .metal { fill: #dfe5ec; }
 
   /* Faces change with the mood; mouths in the crowd change with the crowd's mood; prison bars in Prison Mode */
   .mood, .crowd, .costume { display: none; }
@@ -546,6 +556,7 @@
   /* ---------- Game bar, scoreboard, bribe, taunts ---------- */
   .gamebar { display: flex; justify-content: space-between; align-items: center; }
   .mutebtn { background: none; border: 0; font-size: 1.4rem; padding: 2px 6px; }
+  #voicesBtn:not(.on) { opacity: .4; filter: grayscale(1); } /* character voices are off until tapped */
   .score { text-align: center; margin: 2px 0 0; font-size: 1.15rem; }
   .bribe { font-size: 1.1rem; }
   .bribe small { display: block; font-size: .85rem; color: var(--muted); }
@@ -823,6 +834,7 @@
       <button class="toplink" id="homeBtn">&larr; Start over</button>
       <span>
         <button class="mutebtn quickbtn" id="quickBtn" title="Skip the cart entrance">⏩</button>
+        <button class="mutebtn" id="voicesBtn" title="Character voices: off (tap to hear the crowd talk)">🗣️</button>
         <button class="mutebtn" id="muteBtn" title="Sound on/off">🔊</button>
       </span>
     </div>
@@ -967,6 +979,7 @@
         <!-- arms and legs sit behind the body -->
         <g class="piece" data-piece="larm" stroke-width="3.5">
           <path d="M114 102 Q100 106 98 117"/><circle class="skin hand" cx="98" cy="120" r="4.5" stroke-width="2.5"/>
+          <g class="robot-only"><path d="M115 98 L107.5 119 H103"/><circle class="metal" cx="98.5" cy="119" r="4.5" stroke-width="2.5"/></g>
           <g class="char char-nerd" stroke-width="2.5"><rect x="86" y="113" width="11" height="14" rx="2" fill="#4d7cff"/><path d="M89 117 h5 M89 121 h5" stroke-width="1.5"/></g>
           <g class="char char-diva" stroke-width="2.5"><path d="M93 124 q5 -9 10 0" fill="none"/><rect x="90" y="124" width="16" height="11" rx="4" fill="#ffafcc"/></g>
           <g class="char char-hipster" stroke-width="2">
@@ -985,6 +998,7 @@
         </g>
         <g class="piece" data-piece="rarm" stroke-width="3.5">
           <path d="M142 102 Q156 106 158 117"/><circle class="skin hand" cx="158" cy="120" r="4.5" stroke-width="2.5"/>
+          <g class="robot-only"><path d="M141 98 L148.5 119 H153"/><circle class="metal" cx="157.5" cy="119" r="4.5" stroke-width="2.5"/></g>
           <g class="char char-boss" stroke-width="2">
             <rect x="155" y="104" width="10" height="16" rx="2" fill="#2b2d42"/>
             <rect x="156.8" y="106.5" width="6.4" height="10" fill="#9bd0f5" stroke="none"/>
@@ -1008,11 +1022,21 @@
           <path d="M121 130 L118 147"/>
           <path class="opt opt-pants" d="M121 130 L118.6 143" stroke="#3a5a8c" stroke-width="9"/>
           <ellipse class="dot shoe" cx="115" cy="150" rx="7" ry="4"/>
+          <g class="robot-only" stroke-width="2.5">
+            <path d="M120 129 L113.5 145 M125.5 129 L119 145"/>
+            <path d="M107 146.5 h9 M107 150 h9 M107 153.5 h9" stroke-width="2"/>
+            <text x="96" y="158" class="dot" style="font: 17px 'Gochi Hand', cursive">5</text>
+          </g>
         </g>
         <g class="piece" data-piece="rleg" stroke-width="3.5">
           <path d="M135 130 L138 147"/>
           <path class="opt opt-pants" d="M135 130 L137.4 143" stroke="#3a5a8c" stroke-width="9"/>
           <ellipse class="dot shoe" cx="141" cy="150" rx="7" ry="4"/>
+          <g class="robot-only" stroke-width="2.5">
+            <path d="M130.5 129 L137 145 M136 129 L142.5 145"/>
+            <path d="M140 147.5 h9 M140 151.5 h9" stroke-width="2"/>
+            <text x="150" y="158" class="dot" style="font: 17px 'Gochi Hand', cursive">5</text>
+          </g>
         </g>
 
         <!-- body -->
@@ -1022,10 +1046,11 @@
             <path d="M142 100 Q170 78 172 100 Q170 118 142 112 Z"/><path d="M142 112 Q164 124 158 136 Q148 138 140 120 Z"/>
           </g>
           <path class="shirt torso" d="M128 90 C146 90 147 112 145 124 C143 135 113 135 111 124 C109 112 110 90 128 90 Z"/>
-          <!-- the Yoked body type: a broad V-shaped torso with pecs -->
-          <g class="yoked-only">
-            <path class="shirt" d="M103 97 Q128 86 153 97 Q152 118 141 134 Q128 139 115 134 Q104 118 103 97 Z"/>
-            <path d="M115 105 q6 6 13 0 q7 6 13 0 M128 112 v18" stroke-width="1.5"/>
+          <!-- the Robot body type: the _| |_ neck, and a chest with ☰|☰ vents -->
+          <g class="robot-only">
+            <path d="M123.5 89 v8 H113 M132.5 89 v8 H143" stroke-width="3"/>
+            <rect class="shirt" x="112" y="97" width="32" height="33" rx="5"/>
+            <path d="M117 106 h8 M117 111 h8 M117 116 h8 M139 106 h-8 M139 111 h-8 M139 116 h-8 M128 103 v17" stroke-width="2.2"/>
           </g>
           <g class="char char-blob"><path d="M121 104 q3 -3 6 0 q3 -3 6 0 q0 5 -6 9 q-6 -4 -6 -9 Z" fill="#ff6b6b"/></g>
           <g class="char char-nerd">
@@ -1089,6 +1114,16 @@
           <circle class="char char-grandpa hair g-f" cx="128" cy="43" r="7"/>
 
           <circle class="skin" cx="128" cy="71" r="21"/>
+          <g class="robot-only">
+            <path class="metal" d="M111 51 Q101 71 111 90 H145 Q155 71 145 51 Z"/>
+            <path d="M100 66 v10 M95.7 68.5 l8.6 5 M95.7 73.5 l8.6 -5 M156 66 v10 M151.7 68.5 l8.6 5 M151.7 73.5 l8.6 -5" stroke-width="2"/>
+            <path d="M115 45 h9 M132 45 h9" stroke-width="3"/>
+          </g>
+          <g class="robotface">
+            <circle class="metal" cx="119" cy="68" r="3.6" stroke-width="2.2"/><circle class="metal" cx="137" cy="68" r="3.6" stroke-width="2.2"/>
+            <circle class="dot" cx="128" cy="76" r="1.7"/>
+            <path d="M128.8 80.5 q.8 3.5 -2.6 6.5" stroke-width="2.2"/>
+          </g>
           <path class="char char-hipster hair g-m" d="M107 74 Q108 99 128 101 Q148 99 149 74 Q141 88 128 88 Q115 88 107 74 Z"/>
           <ellipse cx="115" cy="78" rx="4" ry="2.5" fill="#ffafcc" stroke="none"/>
           <ellipse cx="141" cy="78" rx="4" ry="2.5" fill="#ffafcc" stroke="none"/>
@@ -2111,6 +2146,39 @@
   const KID_ENTRANCE = ["Flowers for our speller!", "Hooray! Here they come!", "*happy toot toot*"];
 
   const PEASANTS = ["klaus", "gerard", "margot", "pip"]; // the main crowd (everyone who can talk except the bird)
+  // Lines any of the crowd could say are always said by the same one (worked out from the words), so each line
+  // only needs one recording, and each character keeps their own jokes
+  // (French goes to Gérard, German to Klaus, other "ze" lines to one of those two, plain English to Margot or Pip)
+  function lineSpeaker(text) {
+    const n = [...text].reduce((sum, ch, i) => sum + ch.charCodeAt(0) * (i + 1), 0);
+    if (/\b(zut|alors|ohohoho|magnifique|sacrebleu|encore|la div)/i.test(text)) return "gerard";
+    if (/\b(achtung|nein|ja|gut|mein)\b/i.test(text)) return "klaus";
+    if (/\b(ze|zis|zat|zey|zere|zese)\b/i.test(text)) return ["klaus", "gerard"][n % 2];
+    return ["margot", "pip"][n % 2];
+  }
+  const sayAny = (text, stays) => say(lineSpeaker(text), text, stays);
+
+  // ---- Grown-up modes: the crowd's recorded voices. Off unless the player turns them on with the 🗣️ button. ----
+  // Only lines with a recording are spoken (never the device voice); lines with a name, a word or a number in them
+  // stay as text. The same line isn't voiced again for a while, so the jokes don't wear thin.
+  let charVoices = false;
+  try { charVoices = localStorage.getItem("hangman-charvoices") === "1"; } catch (e) {}
+  const VOICE_GAP = 1500;        // milliseconds between voiced lines, at least
+  const VOICE_NO_REPEAT = 15;    // a line isn't voiced again until this many other lines have been
+  const voicedRecently = [];
+  let lastVoiced = -Infinity;
+  // What's said out loud: the bubble's words without the *stage directions* (Klaus's toot is a sound effect anyway)
+  const crowdSpeech = (text) => cleanSpeech(text.replace(/\*[^*]*\*/g, " "));
+  function voiceLine(who, text) {
+    if (!charVoices || muted || !game || game.mode.kid || !PEASANTS.includes(who) || /[<&]/.test(text)) return;
+    const line = crowdSpeech(text);
+    const now = performance.now();
+    if (!line || now - lastVoiced < VOICE_GAP || voicedRecently.includes(line)) return;
+    if (!playRecording(who, line)) return;
+    lastVoiced = now;
+    voicedRecently.push(line);
+    if (voicedRecently.length > VOICE_NO_REPEAT) voicedRecently.shift();
+  }
   const MOOS = ["Moo!", "MOOOO!", "Moo?", "Moo-la-la!", "Bonjour. Moo.", "Mooove aside!"];
 
   // ---------- Small helpers ----------
@@ -2205,6 +2273,7 @@
     void bubble.offsetWidth;
     bubble.classList.add("show");
     replay($(who), "hop");
+    voiceLine(who, text);
     if (who === "klaus" && Math.random() < 0.4) play("toot");
     clearTimeout(bubbleTimer);
     if (!stays) bubbleTimer = setTimeout(() => bubble.classList.remove("show"), game && game.mode.kid ? 5500 : 2800); // longer for kids, so a grown-up can read it aloud
@@ -3695,7 +3764,8 @@
     setTimeout(() => {
       if (game !== g) return;
       const who = pick(["gerard", "margot", "pip"]);
-      say(who, holds ? "Ooh, Klaus got a new umbrella!" : pick(UMBRELLA_LINES[who]));
+      if (holds) say("pip", "Ooh, Klaus got a new umbrella!");
+      else say(who, pick(UMBRELLA_LINES[who]));
     }, 4200);
     setTimeout(() => { if (game === g) stopRain(); }, 7500);
   }
@@ -4027,7 +4097,7 @@
     // The crowd has opinions
     if (t > IN && !entrance.said[0]) {
       entrance.said[0] = true;
-      if (game.mode.kid) welcomeKid(); else say(pick(PEASANTS), pick(entrance.character.tease));
+      if (game.mode.kid) welcomeKid(); else sayAny(pick(entrance.character.tease));
     }
     if (t > IN + 1600 && !entrance.said[1]) {
       entrance.said[1] = true;
@@ -4320,7 +4390,40 @@
     GIGGLES.forEach((t) => { add("herogirl", t); add("heroboy", t); });
     Object.values(BALLOON_COLOR_NAMES).forEach((name) => add("pip", `Ooh, ${name}!`));
     [...RAIN_DRY_LINES, ...RAIN_WET_LINES].forEach((t) => add("klaus", t));
+    crowdLines((who, text) => {
+      const line = crowdSpeech(text);
+      if (/[a-z]/i.test(line) && !PEASANTS.includes(line)) lines.set(`${who}|${line}`, { who, text: line }); // skip "..." and stray names
+    });
     return [...lines.values()];
+  }
+
+  // The grown-up modes' crowd lines (for the 🗣️ character voices). Lines with a name, a word or a number in them are left out.
+  function crowdLines(add) {
+    const fixed = (text) => !/\$\{|<|&/.test(text);
+    const each = (who, list) => (list || []).forEach((t) => fixed(t) && add(who, t));
+    for (const who of PEASANTS) {
+      Object.values(CAST[who]).forEach((list) => each(who, list));
+      for (const pool of [SNATCH_LINES, MISS_LINES, RETURN_LINES, CHARM_LINES, FETCH_LINES, REGINALD_LINES, CRASH_LINES, MUTTI_LINES,
+        SWAP_LINES, DRUNK_LINES, WIFE_LINES, UMBRELLA_LINES, PAINTING_LINES, POOP_LINES, UFO_LINES, ENTRANCE_LINES]) each(who, pool[who]);
+    }
+    each("klaus", STREAK_LINES.cold);
+    each("pip", SPY_MISS_LINES);
+    each("margot", GARDEN_LINES);
+    // lines any of them could say: each is said by one (see lineSpeaker)
+    const shared = ["Five in a row! Amazing!", ...STREAK_LINES.hot, ...FIRST_VOWEL];
+    for (const byKind of Object.values(LETTER_LINES)) Object.values(byKind).forEach((list) => shared.push(...list));
+    for (const key of Object.keys(CHARACTERS)) for (const g of ["m", "f"]) shared.push(...(charInfo(key, g).tease || []));
+    for (const r of Object.values(RESCUES)) shared.push(...(r.outrage || []));
+    shared.forEach((t) => fixed(t) && add(lineSpeaker(t), t));
+    // ...and the one-off lines written straight into the gags: say("klaus", "...") and the ["pip", "..."] pairs in the chats.
+    // They're read from the game's own code, so new ones are picked up automatically.
+    const code = [...document.scripts].map((s) => s.textContent).join("\n");
+    const quoted = /"((?:[^"\\\n]|\\.)*)"/g;
+    for (const m of code.matchAll(/\bsay\("(klaus|gerard|margot|pip)",([^\n]*)/g)) {
+      // (spoken lines have a capital or punctuation; that skips code words on the same line, like discover("garden"))
+      for (const q of m[2].replace(/`[^`]*`/g, "").matchAll(quoted)) if (/[A-Z.!?,']/.test(q[1])) add(m[1], q[1].replace(/\\(.)/g, "$1"));
+    }
+    for (const m of code.matchAll(/\["(klaus|gerard|margot|pip)",\s*"((?:[^"\\\n]|\\.)*)"\]/g)) add(m[1], m[2].replace(/\\(.)/g, "$1"));
   }
   // A speech bubble that's also read out loud (for kids who can't read the bubbles yet)
   function sayAloud(who, text) {
@@ -4344,6 +4447,19 @@
     play("pop");
   });
   updateMuteButton();
+
+  function updateVoicesButton() {
+    $("voicesBtn").classList.toggle("on", charVoices);
+    $("voicesBtn").title = charVoices ? "Character voices: on (tap to turn off)" : "Character voices: off (tap to hear the crowd talk)";
+  }
+  $("voicesBtn").addEventListener("click", () => {
+    charVoices = !charVoices;
+    try { localStorage.setItem("hangman-charvoices", charVoices ? "1" : "0"); } catch (e) {}
+    updateVoicesButton();
+    showToast(charVoices ? "🗣️ Character voices on" : "🗣️ Character voices off");
+    if (!charVoices) voiceEl.pause();
+  });
+  updateVoicesButton();
 
   // ---------- A smarter crowd ----------
   const LETTER_LINES = {
@@ -4396,18 +4512,18 @@
   function reactToGuess(letter, correct) {
     const kind = correct ? "right" : "wrong";
     if (game.mode.kid) {
-      if (game.streak === 5) { say(pick(PEASANTS), "Five in a row! Amazing!"); throwFlower(); return; }
+      if (game.streak === 5) { sayAny("Five in a row! Amazing!"); throwFlower(); return; }
       if (Math.random() < 0.12) return chat();
       return heckle(kind);
     }
     if (game.streak === 5) {
-      say(pick(PEASANTS), pick(STREAK_LINES.hot));
+      sayAny(pick(STREAK_LINES.hot));
       throwFlower();
       return;
     }
     if (game.streak === -3) return say("klaus", pick(STREAK_LINES.cold));
-    if (LETTER_LINES[letter] && Math.random() < 0.75) return say(pick(PEASANTS), pick(LETTER_LINES[letter][kind]));
-    if (game.history.length === 1 && "aeiou".includes(letter) && Math.random() < 0.6) return say(pick(PEASANTS), pick(FIRST_VOWEL));
+    if (LETTER_LINES[letter] && Math.random() < 0.75) return sayAny(pick(LETTER_LINES[letter][kind]));
+    if (game.history.length === 1 && "aeiou".includes(letter) && Math.random() < 0.6) return sayAny(pick(FIRST_VOWEL));
     if (Math.random() < 0.12) return chat();
     heckle(kind);
   }
@@ -4635,7 +4751,7 @@
       else if (kind === "gary") garyRescue();
       else if (kind === "reginald") reginaldRescue();
       else oliviaRescue();
-      setTimeout(() => say(pick(PEASANTS), pick(RESCUES[kind].outrage), true), 1800);
+      setTimeout(() => sayAny(pick(RESCUES[kind].outrage), true), 1800);
       setTimeout(() => spectators.forEach((s) => sendAway(s)), 3000);
     }, 600);
     sayTauntLater("win", 5600);
@@ -5390,6 +5506,8 @@
   function selectMode(mode) {
     selectedMode = mode;
     $("kidOptions").classList.toggle("hidden", mode !== "little");
+    const robotChip = document.querySelector('#bodyChips [data-body="robot"]');
+    if (robotChip) robotChip.textContent = robotName(mode);
     saveMode(mode);
     document.querySelectorAll(".mode").forEach((btn) => btn.classList.toggle("selected", btn.dataset.mode === mode));
     // The clue box changes its wording to suit the mode
@@ -5475,7 +5593,9 @@
   const SHIRTS = ["#e63946", "#ff9f1c", "#ffd166", "#2a9d8f", "#4d7cff", "#c77dff", "#3d3d3d"];
   const SKINS = ["#ffe0bd", "#f1c27d", "#e0ac69", "#c68642", "#a0663e", "#8d5524"];
   const HAIRS = ["#2b1d14", "#4a3728", "#8b5a2b", "#b5523b", "#e07a3f", "#f6d365", "#b8b8b8", "#f1f1f1", "#ff8fab", "#4d7cff"];
-  const BODIES = { slim: "Slim", regular: "Regular", round: "Round", yoked: "💪 Yoked" };
+  const BODIES = { slim: "Slim", regular: "Regular", round: "Round", robot: "🤖 Robot" };
+  // The robot is "Robot" in the kids' levels and "T9" in the grown-up modes (it was born in a text message, and T9 was how old phones typed them)
+  const robotName = (mode) => (MODES[mode] && MODES[mode].kid ? "🤖 Robot" : "🤖 T9");
 
   const plainLook = (gender = "m") => ({ gender, face: "normal", extras: [], shirt: "", skin: "", hair: "", body: "regular" });
   let selectedLook = plainLook();
@@ -5491,6 +5611,7 @@
     if (SKINS.includes(look.skin)) out.skin = look.skin;
     if (HAIRS.includes(look.hair)) out.hair = look.hair;
     if (BODIES[look.body]) out.body = look.body;
+    if (look.body === "yoked") out.body = "robot"; // Yoked was retired; anyone who picked it becomes the robot
     if (look.gender === "f") out.gender = "f";
     return out;
   }
@@ -5537,7 +5658,7 @@
     $("faceChips").appendChild(chip);
   }
   for (const [key, label] of Object.entries(BODIES)) {
-    const chip = makeChip(label, () => { selectedLook.body = key; updatePreview(); });
+    const chip = makeChip(key === "robot" ? robotName(selectedMode) : label, () => { selectedLook.body = key; updatePreview(); });
     chip.dataset.body = key;
     $("bodyChips").appendChild(chip);
   }
@@ -5840,6 +5961,7 @@
     if (mode.kid && game.info.pack) $("modeText").textContent += " · " + PACKS[game.info.pack];
     if (game.retry) $("modeText").textContent += " · 🔁 Try again";
     if (game.help) $("modeText").textContent += ` · ⭐ Level ${kidProgress.level}`;
+    $("voicesBtn").classList.toggle("hidden", !!mode.kid); // kids already hear their crowd
     if (extra.practice) $("modeText").textContent += " · " + extra.practice;
     applyLook($("scene"), charKey, look); // who's on the rope, and how they're dressed
     $("scene").dataset.crowd = "neutral";
@@ -5855,7 +5977,7 @@
     setTimeout(() => {
       if (game !== g || game.history.length) return;
       if (game.callback) sayCallback(game.callback);
-      else if (mode.kid) welcomeKid(); else say(pick(PEASANTS), pick(character.tease));
+      else if (mode.kid) welcomeKid(); else sayAny(pick(character.tease));
     }, 600);
   }
 
