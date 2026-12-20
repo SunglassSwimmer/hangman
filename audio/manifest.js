@@ -919,7 +919,7 @@ window.VOICE_CLIPS = {
     "narrator|You wear it on your head!":  "narrator-a4c0d2036b64.mp3",
     "narrator|You wear them to help you see!":  "narrator-dd366f22eed9.mp3",
     "narrator|You write and draw with it!":  "narrator-b95704c4b044.mp3",
-    "narrator|Your turn! Say it!":  "narrator-8f84cbe3f30a.mp3",
+    "narrator|Your turn. Can you say it?":  "narrator-b911a7fc923f.mp3",
     "narrator|yuh":  "narrator-289572d14a42.mp3",
     "narrator|Z.":  "narrator-3cf3dbb876eb.mp3",
     "narrator|zebra.":  "narrator-b1c61b8548c0.mp3",
