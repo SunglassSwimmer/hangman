@@ -17,7 +17,7 @@ project's GitHub page once GitHub Pages is turned on).
 Everything lives in one file: `index.html`, except the recorded voices.
 
 - **Recorded voices** (the `audio` folder): real voices made once with ElevenLabs for every line the game always
-  says the same way. `audio/manifest.json` says which file is which line; the game falls back to the device's own
+  says the same way. `audio/manifest.js` says which file is which line (a script rather than plain JSON, so the voices also work when `index.html` is opened straight from the folder); the game falls back to the device's own
   voice for anything without a recording (a kid's name, a friend's word). The grown-up modes stay silent, except
   the word card's 🔊 Hear it button, which pronounces Prison Mode's big words (`pronounceSpeech`). To make recordings for new words or
   lines, ask Claude to "make the voices": it exports the list from `spokenLines()` and runs `make-voices.ps1`,
@@ -42,8 +42,13 @@ Everything lives in one file: `index.html`, except the recorded voices.
 - **Difficulty modes** (and what gets drawn on each wrong guess): `MODES`. The kids' levels are `little`
   (Big Kids, ages 4-5) and `easy` (Even Bigger Kids, ages 6-8).
 - **Letters read aloud for kids** (what the device says when a letter is tapped, and the voice it uses): `sayLetter`,
-  `spellOut`; each character's voice, accent and pace when there's no recording: `CHARACTER_VOICES` (the slow learning voice: `SPEECH_RATE`); how busy the kids' levels get: `KID_GAG_LIMIT`, `KID_GAG_GAP`, `KID_CROWD`;
-  Big Kids' 🙋 Ask Pip! hint (a word that starts with the next letter, then a glowing button) is `askPip` (`LETTER_EXAMPLES`, `ASKS_PER_WORD`);
+  `spellOut`; each character's voice, accent and pace when there's no recording: `CHARACTER_VOICES` (the kids' device-voice pace: `SPEECH_RATE`); how busy the kids' levels get: `KID_GAG_LIMIT`, `KID_GAG_GAP`, `KID_CROWD`;
+  Big Kids' 🙋 Ask Pip! hint (a word that starts with the next letter; never the answer) is `askPip` (`LETTER_EXAMPLES`);
+  Big Kids' help levels (they adjust as the kid plays; a grown-up can also pick one on step 3) are `KID_LEVELS`,
+  `recordKidLevel`; practice sets (word families like cat/hat/bat, and words by first sound) are `WORD_FAMILIES`,
+  `practiceSets`; the word card's 🐢 Sound it out (only for words where each letter makes one simple sound) is
+  `soundOut`, `LETTER_SOUNDS`, `canSoundOut`; 🎤 Say it! (listen and repeat with the kid's own voice, which is
+  played back once and never saved or sent anywhere) is `sayItTurn`;
   tapping things in the kids' levels: `TAP_LINES`, `GIGGLES`, plus the cloud (rains on Klaus, `RAIN_CLOUD`) and Pip's
   balloon (changes color, `BALLOON_COLOR_NAMES`); each right letter's celebration: `celebrateLetter`;
   the kid's name (typed into the Word Zoo card): `kidName`; outfits earned by learning words: `UNLOCKS`

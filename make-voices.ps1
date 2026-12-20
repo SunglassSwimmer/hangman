@@ -6,7 +6,7 @@
 #   3. Run:  powershell -ExecutionPolicy Bypass -File make-voices.ps1 -LinesFile lines.json
 #
 # It only makes recordings that don't exist yet, so running it again after adding words is cheap.
-# The recordings go in the audio folder, with audio/manifest.json telling the game which file is which line.
+# The recordings go in the audio folder, with audio/manifest.js telling the game which file is which line.
 param(
   [Parameter(Mandatory = $true)][string]$LinesFile,
   [string]$OutDir = ""
@@ -80,7 +80,18 @@ foreach ($l in ($lines | Sort-Object who, text)) {
   $name = FileFor $l.who $l.text
   if (Test-Path (Join-Path $OutDir $name)) { $manifest["$($l.who)|$($l.text)"] = $name }
 }
-[IO.File]::WriteAllText((Join-Path $OutDir "manifest.json"), ($manifest | ConvertTo-Json), (New-Object Text.UTF8Encoding $false))
+$json = $manifest | ConvertTo-Json
+[IO.File]::WriteAllText((Join-Path $OutDir "manifest.json"), $json, (New-Object Text.UTF8Encoding $false))
+# The game loads manifest.js (the same list as a script), which works even when it's opened straight from the folder
+[IO.File]::WriteAllText((Join-Path $OutDir "manifest.js"), "window.VOICE_CLIPS = $json;", (New-Object Text.UTF8Encoding $false))
+
+# Recordings no line uses any more (a word was removed or reworded) are deleted, so the game doesn't carry dead weight
+$used = @{}; foreach ($f in $manifest.Values) { $used[$f] = $true }
+$stale = @(Get-ChildItem $OutDir -Filter *.mp3 | Where-Object { -not $used[$_.Name] })
+if ($stale.Count -and $todo.Count -gt 0 -and $failed -eq 0) {
+  $stale | Remove-Item -Force
+  Write-Host ("Removed {0} recordings that are no longer used." -f $stale.Count)
+}
 
 $sub = Invoke-RestMethod -Uri "https://api.elevenlabs.io/v1/user/subscription" -Headers $headers
 $size = (Get-ChildItem $OutDir -Filter *.mp3 | Measure-Object Length -Sum).Sum

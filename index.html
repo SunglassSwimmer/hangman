@@ -99,6 +99,9 @@
   .howto:not([open]) { padding-top: 10px; padding-bottom: 10px; }
   .howto:not([open]) summary h2 { font-size: 1.4rem; }
   .flash-card { animation: flashcard 1.2s ease-out; }
+  /* Listen and repeat: the microphone button pulses red while it's listening */
+  #sayItBtn.listening { background: #ffadad; animation: listening .6s ease-in-out infinite alternate; }
+  @keyframes listening { to { transform: scale(1.08); } }
   /* The home screen's views: the launch pad with its tiles, and a bar to step back and forth */
   .offview { display: none !important; }
   .playbtn { font-size: 1.8rem; padding: 16px; margin-top: 0; }
@@ -115,6 +118,10 @@
   .tile small { color: var(--muted); font-size: .9rem; min-height: 1.1em; }
   .viewnav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 0 8px; }
   .navstep { color: var(--muted); text-align: center; flex: 1; }
+  #kidOptions select {
+    width: 100%; padding: 8px; font: inherit; font-size: 1.05rem; color: var(--ink); background: var(--card);
+    border: 2px solid var(--ink); border-radius: 12px; margin-bottom: 6px;
+  }
   @keyframes flashcard { 0%, 30% { box-shadow: 0 0 0 4px var(--yellow), 4px 4px 0 var(--ink); } 100% { box-shadow: 4px 4px 0 var(--ink); } }
   .linkbox {
     word-break: break-all; font-size: .9rem; background: var(--paper); border: 2px dashed var(--ink);
@@ -740,6 +747,12 @@
     <div class="card" id="soloCard">
       <h2>▶ Play by yourself</h2>
       <p>Guess a random word that the game picks.</p>
+      <div id="kidOptions" class="hidden">
+        <label for="practiceSelect">Which words?</label>
+        <select id="practiceSelect"></select>
+        <label for="levelSelect">Help level <small>(adjusts by itself as they play)</small></label>
+        <select id="levelSelect"></select>
+      </div>
       <button class="btn playbtn" id="soloBtn">▶ Play!</button>
     </div>
 
@@ -1620,6 +1633,8 @@
         <p class="wc-def" id="wcDef"></p>
         <p class="wc-extra" id="wcExtra"></p>
         <button class="chip" id="wcSpeak">🔊 Hear it</button>
+        <button class="chip hidden" id="soundOutBtn">🐢 Sound it out</button>
+        <button class="chip hidden" id="sayItBtn">🎤 Say it!</button>
       </div>
       <button class="btn" id="shareResultBtn">📣 Share your result</button>
       <p class="note" id="shareNote"></p>
@@ -1630,6 +1645,7 @@
 
 </main>
 
+<script src="audio/manifest.js"></script>
 <script>
   // ---------- Difficulty modes ----------
   // "built" = pieces already there when the game starts.
@@ -1807,7 +1823,16 @@
       { w: "nose", pic: "👃", clue: "You smell with it! Sniff, sniff!", def: "Your nose is in the middle of your face. You smell and breathe with it.", ex: "The flowers tickled my nose.", pack: "body" },
       { w: "ear", pic: "👂", clue: "You listen with it!", def: "Your ears are on the sides of your head. They help you hear.", ex: "I whispered in her ear.", pack: "body" },
       { w: "eye", pic: "👁️", clue: "You see with it! Blink, blink!", def: "Your eyes help you see colors, shapes and everything around you.", ex: "I closed one eye and winked.", pack: "body" },
-      { w: "baby", pic: "👶", clue: "A tiny new person who says waa!", def: "A baby is a very young child.", ex: "The baby giggled and clapped.", pack: "body" }
+      { w: "baby", pic: "👶", clue: "A tiny new person who says waa!", def: "A baby is a very young child.", ex: "The baby giggled and clapped.", pack: "body" },
+      { w: "rat", pic: "🐀", clue: "A furry animal with a long, thin tail!", def: "A rat is an animal like a big mouse, with a long tail.", ex: "The rat nibbled some cheese.", pack: "animals" },
+      { w: "log", pic: "🪵", clue: "A big piece of a tree trunk!", def: "A log is a thick piece of a tree that has been cut down.", ex: "A frog sat on the log.", pack: "nature" },
+      { w: "hog", pic: "🐗", clue: "A big, hairy pig!", def: "A hog is a large pig.", ex: "The hog rolled in the mud.", pack: "animals" },
+      { w: "run", pic: "🏃", clue: "Go fast with your legs!", def: "To run is to move fast on your feet.", ex: "I can run very fast!", pack: "play" },
+      { w: "bun", pic: "🍞", clue: "A soft little bread roll!", def: "A bun is a small, round piece of soft bread.", ex: "I had a bun with butter.", pack: "food" },
+      { w: "jug", pic: "🏺", clue: "You pour water or juice from it!", def: "A jug is a container with a handle for pouring drinks.", ex: "Mom poured lemonade from the jug.", pack: "play" },
+      { w: "pen", pic: "🖊️", clue: "You write and draw with it!", def: "A pen is a tool you write with, using ink.", ex: "I wrote my name with a pen.", pack: "play" },
+      { w: "ten", pic: "🔟", clue: "The number after nine!", def: "Ten is the number that comes after nine. You have ten fingers!", ex: "I counted to ten.", pack: "play" },
+      { w: "red", pic: "🔴", clue: "The color of a fire truck!", def: "Red is a bright color, like a strawberry or a fire truck.", ex: "My favorite color is red.", pack: "play" }
     ],
     // Even Bigger Kids (ages 6-8): longer words; the picture clue shows up halfway
     easy: [
@@ -4187,8 +4212,8 @@
     heroboy:  { lang: "en", pitch: 1.2, rate: 1.05 },
     crowd:  { lang: "en", pitch: 1.15, rate: 1.05 }   // animals and other visitors
   };
-  // The learning voice: a touch slower for the youngest
-  const SPEECH_RATE = { little: 0.72, easy: 0.8 };
+  // The device voice (only used when there's no recording): a touch slower for kids, but still natural
+  const SPEECH_RATE = { little: 0.92, easy: 0.95 };
 
   let bestVoice = null;
   const characterVoice = {};
@@ -4203,10 +4228,11 @@
 
   // ---- Recorded voices ----
   // Lines the game always says the same way (letters, kids' words, Pip's hints, the characters' lines) have real
-  // recordings in the audio folder, made once with ElevenLabs (see make-voices.ps1). audio/manifest.json maps each
+  // recordings in the audio folder, made once with ElevenLabs (see make-voices.ps1). audio/manifest.js maps each
   // "voice|line" to its file. Anything else (a kid's name, a friend's word) falls back to the device's voice.
-  let voiceClips = null;
-  fetch("audio/manifest.json").then((r) => (r.ok ? r.json() : null)).then((m) => { voiceClips = m; }).catch(() => {});
+  // (manifest.js, loaded just before this script, rather than fetching a .json file: browsers block fetching files
+  // when the game is opened straight from the folder, and then every line would fall back to the device voice)
+  let voiceClips = window.VOICE_CLIPS || null;
   const voiceEl = new Audio();
   // Phones only let sound play after a tap, so the first tap anywhere "unlocks" the player for later lines
   document.addEventListener("pointerdown", function unlock() {
@@ -4224,7 +4250,7 @@
     try { speechSynthesis.cancel(); } catch (e) {}
     voiceEl.pause();
     voiceEl.src = "audio/" + file;
-    voiceEl.playbackRate = !who && game && game.modeKey === "little" ? 0.9 : 1; // learning lines a touch slower for the youngest
+    voiceEl.playbackRate = 1; // as recorded: slowing a recording down makes it sound unnatural
     voiceEl.play().catch(() => {});
     return true;
   }
@@ -4242,10 +4268,37 @@
       const style = CHARACTER_VOICES[who];
       const voice = style ? characterVoice[who] : bestVoice;
       if (voice) { u.voice = voice; u.lang = voice.lang; }
-      u.rate = style ? style.rate : (game && SPEECH_RATE[game.modeKey]) || 0.9;
+      u.rate = style ? style.rate : (game && SPEECH_RATE[game.modeKey]) || 1;
       if (style) u.pitch = style.pitch;
+      u.onend = () => { if (speechDone) speechDone(); };
       speechSynthesis.speak(u);
     } catch (e) {}
+  }
+
+  // Say something and wait until it's finished (recording or device voice), for lines said one after another
+  let speechDone = null;
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  function speakWait(text, who) {
+    if (muted) return Promise.resolve();
+    return new Promise((resolve) => {
+      let timer;
+      const done = () => { clearTimeout(timer); voiceEl.removeEventListener("ended", done); speechDone = null; resolve(); };
+      timer = setTimeout(done, 8000); // never wait forever
+      voiceEl.addEventListener("ended", done);
+      speechDone = done;
+      speak(text, who);
+    });
+  }
+  function playUrlWait(url) {
+    return new Promise((resolve) => {
+      const done = () => { voiceEl.removeEventListener("ended", done); resolve(); };
+      voiceEl.addEventListener("ended", done);
+      voiceEl.pause();
+      voiceEl.src = url;
+      voiceEl.playbackRate = 1;
+      voiceEl.play().catch(done);
+      setTimeout(done, 6000);
+    });
   }
 
   // Every line that has (or should have) a recording, with the voice that says it. make-voices.ps1 uses this list.
@@ -4254,11 +4307,14 @@
     const add = (who, text) => { const line = cleanSpeech(text); lines.set(`${who}|${line}`, { who, text: line }); };
     for (const l of "abcdefghijklmnopqrstuvwxyz") {
       add("narrator", `${letterName(l)}.`);
-      add("pip", findSpeech(l));
       for (const [word] of LETTER_EXAMPLES[l]) add("pip", pipClueSpeech(l, word));
     }
     for (const e of KID_WORDS) { add("narrator", e.clue); add("narrator", wordCardSpeech(e.w, e)); add(hintSpeaker(e.w), characterHintSpeech(e.w, e.clue)); }
     for (const e of SOLO_WORDS.prison) add("narrator", pronounceSpeech(e.w)); // how to say the big words
+    for (const e of KID_WORDS) add("narrator", pronounceSpeech(e.w));          // for listen-and-repeat and sound-it-out
+    for (const s of Object.values(LETTER_SOUNDS)) add("narrator", s);          // the letter sounds, for sound-it-out
+    [YOUR_TURN, HERES_YOU].forEach((t) => add("narrator", t));
+    for (let n = 2; n < KID_LEVELS.length; n++) add("narrator", levelUpSpeech(n));
     PIP_ENCOURAGE.forEach((t) => add("pip", t));
     for (const [who, list] of Object.entries(TAP_LINES)) list.forEach((t) => add(who, t));
     GIGGLES.forEach((t) => { add("herogirl", t); add("heroboy", t); });
@@ -4649,7 +4705,7 @@
 
   // ---------- Bribing Klaus ----------
   function canBribe() {
-    if (!game || game.over || game.mode.bribes === false || game.bribed) return false;
+    if (!game || game.over || game.mode.bribes === false || game.bribed || (game.help && !game.help.bribe)) return false;
     if (game.mode.lives - game.wrong < 2) return false; // his fee would be fatal
     return [...game.word].some((ch) => /[a-z]/.test(ch) && !game.guessed.has(ch));
   }
@@ -4752,6 +4808,13 @@
   });
 
   // ---------- Word cards (what the word means, revealed at the end) ----------
+  let wordCardTimer = null;
+  // Sound it out and Say it take over the voice: the word card's automatic read-aloud stops first
+  function quietWordCard() {
+    clearTimeout(wordCardTimer);
+    voiceEl.pause();
+    try { speechSynthesis.cancel(); } catch (e) {}
+  }
   function showWordCard() {
     const info = game.info;
     if (!info.def && !info.pic) {
@@ -4765,10 +4828,12 @@
     $("wcDef").textContent = info.def || "";
     $("wcExtra").textContent = info.ex ? `"${info.ex}"` : info.origin ? `Origin: ${info.origin}` : "";
     $("wordCard").classList.remove("hidden");
+    $("soundOutBtn").classList.toggle("hidden", !(game.mode.kid && canSoundOut(game.word)));
+    $("sayItBtn").classList.toggle("hidden", !game.mode.kid);
     // Little kids hear the word and what it means
     if (game.mode.kid) {
       const g = game;
-      setTimeout(() => { if (game === g) speakWordCard(); }, 1600);
+      wordCardTimer = setTimeout(() => { if (game === g) speakWordCard(); }, 1600);
     }
   }
 
@@ -5324,6 +5389,7 @@
 
   function selectMode(mode) {
     selectedMode = mode;
+    $("kidOptions").classList.toggle("hidden", mode !== "little");
     saveMode(mode);
     document.querySelectorAll(".mode").forEach((btn) => btn.classList.toggle("selected", btn.dataset.mode === mode));
     // The clue box changes its wording to suit the mode
@@ -5660,16 +5726,62 @@
     return pick(fresh);
   }
 
+  // ---------- Big Kids: practice sets ----------
+  // Word families (words that rhyme and share an ending, like cat, hat, bat) teach spelling patterns.
+  // Sound sets practice one starting sound; they're made from the word list, for letters with at least 4 words.
+  const WORD_FAMILIES = {
+    at: ["cat", "hat", "bat", "rat"], og: ["dog", "frog", "log", "hog"], un: ["sun", "run", "bun"],
+    ug: ["bug", "hug", "jug"], en: ["hen", "pen", "ten"], ox: ["fox", "box"], ee: ["bee", "tree"]
+  };
+  function practiceSets() {
+    const sets = [{ id: "any", label: "🎲 Any word" }];
+    for (const [end, words] of Object.entries(WORD_FAMILIES)) sets.push({ id: "fam:" + end, label: `🏠 The -${end} family: ${words.join(", ")}`, short: `🏠 -${end} words`, words });
+    // Grouped by first SOUND, so "ship" and "shoe" aren't practiced as S words
+    const byStart = {};
+    for (const e of SOLO_WORDS.little) (byStart[/^(sh|ch|th|wh)/.test(e.w) ? e.w.slice(0, 2) : e.w[0]] ||= []).push(e.w);
+    for (const s of Object.keys(byStart).sort()) {
+      if (byStart[s].length >= (s.length > 1 ? 3 : 4)) {
+        sets.push({ id: "start:" + s, label: `🔤 Words that start with ${s.toUpperCase()} (${byStart[s].length})`, short: `🔤 ${s.toUpperCase()} words`, words: byStart[s] });
+      }
+    }
+    return sets;
+  }
+  let practiceSet = "any";
+  try { practiceSet = localStorage.getItem("hangman-practice-set") || "any"; } catch (e) {}
+  let lastPracticeWord = "";
+  function pickFromSet(set) {
+    const entries = SOLO_WORDS.little.filter((e) => set.words.includes(e.w));
+    const fresh = entries.length > 1 ? entries.filter((e) => e.w !== lastPracticeWord) : entries;
+    const entry = pick(fresh);
+    lastPracticeWord = entry.w;
+    return entry;
+  }
+
   function startSolo() {
     // Kids get a second go at a word they missed a few days ago
     const retry = MODES[selectedMode].kid ? practiceWordFor(selectedMode) : null;
-    const { word, hint, info } = entryToGame(selectedMode, retry || pickUnseen(selectedMode));
+    const set = selectedMode === "little" && practiceSet !== "any" ? practiceSets().find((s) => s.id === practiceSet) : null;
+    const { word, hint, info } = entryToGame(selectedMode, retry || (set ? pickFromSet(set) : pickUnseen(selectedMode)));
     markSeen(selectedMode, word);
-    history.replaceState(null, "", location.pathname + location.search);
-    startGame(word, hint, "", selectedMode, selectedChar, selectedLook, { info, retry: !!retry });
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+    startGame(word, hint, "", selectedMode, selectedChar, selectedLook, { info, retry: !!retry, practice: !retry && set ? set.short : "" });
   }
 
-  // extra = { taunts: { win, lose }, opponent } for puzzles that came from a friend's link
+  // The Big Kids options on step 3: which words, and the help level (set up once everything is defined; see the end)
+  function initKidOptions() {
+  for (const s of practiceSets()) $("practiceSelect").add(new Option(s.label, s.id));
+  if (!practiceSets().some((s) => s.id === practiceSet)) practiceSet = "any";
+  $("practiceSelect").value = practiceSet;
+  $("practiceSelect").addEventListener("change", () => {
+    practiceSet = $("practiceSelect").value;
+    try { localStorage.setItem("hangman-practice-set", practiceSet); } catch (e) {}
+  });
+  for (let n = 1; n < KID_LEVELS.length; n++) $("levelSelect").add(new Option(`${"⭐".repeat(n)} Level ${n}: ${KID_LEVELS[n].name}`, n));
+  $("levelSelect").value = kidProgress.level;
+  $("levelSelect").addEventListener("change", () => setKidLevel(Number($("levelSelect").value)));
+  }
+
+  // extra ={ taunts: { win, lose }, opponent } for puzzles that came from a friend's link
   function startGame(word, hint, from, modeKey, charKey, look, extra = {}) {
     const mode = MODES[modeKey];
     const character = charInfo(charKey, look.gender);
@@ -5677,7 +5789,7 @@
       word, mode, character, from, guessed: new Set(), wrong: 0, over: false, won: false,
       history: [], streak: 0, bribed: false, ropeCut: false, rescue: null,
       taunts: extra.taunts || {}, opponent: extra.opponent || "", modeKey, daily: extra.daily || null,
-      info: extra.info || {}, retry: !!extra.retry, spokenHint: hint.replace(/^(Clue|Hint|Category): /, "")
+      info: extra.info || {}, retry: !!extra.retry, help: helpFor(modeKey), spokenHint: hint.replace(/^(Clue|Hint|Category): /, "")
     };
 
     // Read-aloud button and the mode's wording (the picture clue stays hidden until halfway; see render)
@@ -5719,7 +5831,7 @@
     game.audience = shuffle(["cow", "pig", "sheep", "chicken", "dog", "popcorn", "parasol", "knight", "kid"]);
 
     // kids' levels: give away the first letter for free
-    if (mode.freeLetter) game.guessed.add(word.match(/[a-z]/)[0]);
+    if (mode.freeLetter && (!game.help || game.help.freeLetter)) game.guessed.add(word.match(/[a-z]/)[0]);
 
     $("fromText").textContent = from ? `${from} sent you a puzzle... and made you ${character.name}!` : "";
     $("modeText").textContent = mode.emoji + " " + mode.name + (game.daily ? ` · 📅 Daily #${dailyNumber()}` : "");
@@ -5727,6 +5839,8 @@
     $("scene").dataset.mode = mode.scene || modeKey;   // prison bars and stripes in Prison Mode; the swing set for kids
     if (mode.kid && game.info.pack) $("modeText").textContent += " · " + PACKS[game.info.pack];
     if (game.retry) $("modeText").textContent += " · 🔁 Try again";
+    if (game.help) $("modeText").textContent += ` · ⭐ Level ${kidProgress.level}`;
+    if (extra.practice) $("modeText").textContent += " · " + extra.practice;
     applyLook($("scene"), charKey, look); // who's on the rope, and how they're dressed
     $("scene").dataset.crowd = "neutral";
     $("endBox").classList.add("hidden");
@@ -5745,12 +5859,60 @@
     }, 600);
   }
 
-  // Big Kids only get the letters in their word, plus a few others to choose from
+  // ---------- Big Kids: help that adjusts to the kid ----------
+  // Each level gives a little less help. The game moves the kid up after a few good games and back down after a
+  // couple of misses, so the words stay "hard but possible". A grown-up can also set the level by hand.
+  //   freeLetter: the first letter is filled in   picAfter: wrong guesses before the picture clue (0 = from the start)
+  //   extras: wrong letters on the keyboard   clues: how many times Pip will give a clue   bribe: Klaus will sell a letter
+  const KID_LEVELS = [null,
+    { name: "Lots of help",   freeLetter: true,  picAfter: 0, extras: 4,  clues: 2, bribe: true },
+    { name: "Some help",      freeLetter: true,  picAfter: 0, extras: 7,  clues: 2, bribe: true },
+    { name: "A little help",  freeLetter: false, picAfter: 0, extras: 7,  clues: 1, bribe: true },
+    { name: "Thinking cap",   freeLetter: false, picAfter: 2, extras: 10, clues: 1, bribe: false },
+    { name: "Super speller",  freeLetter: false, picAfter: 3, extras: 14, clues: 1, bribe: false }
+  ];
+  const KID_LEVEL_START = 3;   // where a new player starts (the old game was too easy)
+  const LEVEL_UP_AFTER = 3;    // good games in a row to move up
+  const LEVEL_DOWN_AFTER = 2;  // missed words in a row to move down
+  // hangman-kidlevel: { level, recent: ["good" | "ok" | "miss", ...] }
+  const kidProgress = Object.assign({ level: KID_LEVEL_START, recent: [] }, loadJSON("hangman-kidlevel", {}));
+  const levelUpSpeech = (n) => `Level ${n}! You're getting so good!`;
+  const helpFor = (mode) => (MODES[mode] && MODES[mode].fewKeys ? KID_LEVELS[kidProgress.level] : null);
+
+  function setKidLevel(n) {
+    kidProgress.level = Math.max(1, Math.min(KID_LEVELS.length - 1, n));
+    kidProgress.recent = [];
+    saveJSON("hangman-kidlevel", kidProgress);
+    if ($("levelSelect")) $("levelSelect").value = kidProgress.level;
+  }
+
+  // After each Big Kids game: a good game is a win with at most 2 wrong guesses and at most one clue
+  function recordKidLevel() {
+    const result = !game.won ? "miss" : game.wrong <= 2 && (game.asks || 0) <= 1 ? "good" : "ok";
+    kidProgress.recent = [...kidProgress.recent, result].slice(-6);
+    const last = (n) => kidProgress.recent.slice(-n);
+    const top = KID_LEVELS.length - 1;
+    if (kidProgress.level < top && kidProgress.recent.length >= LEVEL_UP_AFTER && last(LEVEL_UP_AFTER).every((r) => r === "good")) {
+      setKidLevel(kidProgress.level + 1);
+      const g = game;
+      setTimeout(() => {
+        if (game !== g) return;
+        showToast(`⭐ Level ${kidProgress.level}: ${KID_LEVELS[kidProgress.level].name}! You're getting so good!`);
+        play("fanfare");
+        speak(levelUpSpeech(kidProgress.level));
+      }, 4500); // after the word card has been read
+    } else if (kidProgress.level > 1 && kidProgress.recent.length >= LEVEL_DOWN_AFTER && last(LEVEL_DOWN_AFTER).every((r) => r === "miss")) {
+      setKidLevel(kidProgress.level - 1);
+      showToast(`🌟 Let's practice at Level ${kidProgress.level} for a bit.`);
+    } else saveJSON("hangman-kidlevel", kidProgress);
+  }
+
+  // Big Kids only get the letters in their word, plus a few others to choose from (more at higher levels)
   const EXTRA_KEYS = 7;
   function keyboardLetters() {
     if (!game.mode.fewKeys) return [..."abcdefghijklmnopqrstuvwxyz"];
     const inWord = [...new Set(game.word.replace(/[^a-z]/g, ""))];
-    const others = shuffle([..."abcdefghijklmnopqrstuvwxyz"].filter((l) => !inWord.includes(l))).slice(0, EXTRA_KEYS);
+    const others = shuffle([..."abcdefghijklmnopqrstuvwxyz"].filter((l) => !inWord.includes(l))).slice(0, game.help ? game.help.extras : EXTRA_KEYS);
     return [...inWord, ...others].sort();
   }
 
@@ -5769,10 +5931,9 @@
   }
 
   // ---------- Big Kids: "Ask Pip!" when they're stuck ----------
-  // Help only comes when the kid asks for it, so the default is to think first. The first ask is a puzzle, not the
-  // answer: Pip names a word that STARTS with the next letter ("It's the letter at the start of rabbit!"), so the kid
-  // has to connect the sound to a letter. The second ask makes that letter's button glow. After that, it's up to them.
-  const ASKS_PER_WORD = 2;
+  // Help only comes when the kid asks for it, so the default is to think first. Pip never gives the answer: he names
+  // a word that STARTS with the next letter ("It's the letter at the start of rabbit!"), so the kid has to connect the
+  // sound to a letter. A second ask (at the lower levels) gives a second word with the same sound. Then it's up to them.
   const LETTER_EXAMPLES = {
     a: [["apple", "🍎"], ["alligator", "🐊"]], b: [["bear", "🐻"], ["ball", "⚽"]], c: [["cat", "🐱"], ["cake", "🎂"]],
     d: [["dog", "🐶"], ["duck", "🦆"]], e: [["egg", "🥚"], ["elephant", "🐘"]], f: [["fish", "🐟"], ["frog", "🐸"]],
@@ -5794,7 +5955,8 @@
   };
   const HINT_AFTER = 3; // guesses before the hint
   const hintClue = (clue) => clue.replace(/[!.?]+$/, "").replace(/^./, (ch) => ch.toLowerCase());
-  const hintSpeaker = (word) => { const i = KID_WORDS.findIndex((e) => e.w === word); return PEASANTS[(i < 0 ? word.length : i) % PEASANTS.length]; };
+  // Worked out from the word itself, so adding new words never changes who says the others' hints
+  const hintSpeaker = (word) => PEASANTS[[...word].reduce((sum, ch, i) => sum + ch.charCodeAt(0) * (i + 1), 0) % PEASANTS.length];
   const characterHintSpeech = (word, clue) => HINT_TEMPLATES[hintSpeaker(word)](hintClue(clue));
   function characterHint() {
     if (!game || game.over || !game.mode.kid || !game.spokenHint || crowdAway) return;
@@ -5808,7 +5970,6 @@
   const PIP_ENCOURAGE = ["You can do it! Try one!", "Have a go! Any letter!", "I think you know this one!"];
   const clueWhere = (letter) => (letter === "x" ? "end" : "start"); // no common words start with X
   const pipClueSpeech = (letter, word) => `It's the letter at the ${clueWhere(letter)} of... ${word}! ${word}!`;
-  const findSpeech = (letter) => `Find the ${letterName(letter)}!`;
   const nextLetter = () => [...game.word].find((ch) => /[a-z]/.test(ch) && !game.guessed.has(ch));
 
   function askPip() {
@@ -5817,19 +5978,14 @@
     const next = nextLetter();
     if (!next) return;
     game.asks = (game.asks || 0) + 1;
-    if (game.asks > ASKS_PER_WORD) return sayAloud("pip", pick(PIP_ENCOURAGE));
-    if (game.asks === 1) {
-      // A word that uses the letter (and isn't the word they're solving)
-      const [word, pic] = LETTER_EXAMPLES[next].find(([w]) => w !== game.word) || LETTER_EXAMPLES[next][0];
-      play("pop");
-      say("pip", `It's the letter at the ${clueWhere(next)} of ${pic} ${escapeHtml(word)}!`);
-      speak(pipClueSpeech(next, word), "pip");
-      return;
-    }
-    // Second ask: the button glows
-    const key = document.querySelector(`.key[data-letter="${next}"]`);
-    if (key) key.classList.add("nudge");
-    sayAloud("pip", findSpeech(next));
+    const allowed = game.help ? game.help.clues : 2;
+    if (game.asks > allowed) return sayAloud("pip", pick(PIP_ENCOURAGE));
+    // Words with the same sound (never the word they're solving): the first ask uses the first, the next the second
+    const examples = LETTER_EXAMPLES[next].filter(([w]) => w !== game.word);
+    const [word, pic] = examples[Math.min(game.asks, examples.length) - 1] || LETTER_EXAMPLES[next][0];
+    play("pop");
+    say("pip", `It's the letter at the ${clueWhere(next)} of ${pic} ${escapeHtml(word)}!`);
+    speak(pipClueSpeech(next, word), "pip");
   }
   $("askBtn").addEventListener("click", askPip);
 
@@ -5837,6 +5993,86 @@
   function clearNudge() {
     document.querySelectorAll(".key.nudge").forEach((k) => k.classList.remove("nudge"));
   }
+  // ---------- Kids' levels: hearing a word slowly, one sound at a time ("fff... rrr... ah... guh... frog!") ----------
+  // Only offered for words where every letter makes its one simple sound, like c-a-t or f-r-o-g, so it never teaches
+  // something misleading. Words with letter teams (sh, ee, oo, ck, ar...), a double letter, or a vowel that changes its
+  // sound (a silent e, a vowel at the end, "ol", "al") don't get the button.
+  const LETTER_SOUNDS = {
+    a: "aa", b: "buh", c: "kuh", d: "duh", e: "eh", f: "fff", g: "guh", h: "huh", i: "ih", j: "juh", k: "kuh", l: "lll", m: "mmm",
+    n: "nnn", o: "ah", p: "puh", q: "kwuh", r: "rrr", s: "sss", t: "tuh", u: "uh", v: "vvv", w: "wuh", x: "ks", y: "yuh", z: "zzz"
+  };
+  const canSoundOut = (word) =>
+    /^[a-z]{2,5}$/.test(word) && (word.match(/[aeiou]/g) || []).length === 1 && !/[aeiou]$/.test(word) &&
+    !/(sh|ch|th|ck|ng|wh|ph|qu|ar|or|er|ir|ur|ow|aw|ew|ol|al|wa|wo|y)/.test(word) && !/(.)\1/.test(word);
+  let soundingOut = false;
+  async function soundOut() {
+    const word = game && game.word;
+    if (!word || soundingOut || !canSoundOut(word)) return;
+    soundingOut = true;
+    quietWordCard();
+    $("soundOutBtn").disabled = true;
+    for (const l of word) {
+      await speakWait(LETTER_SOUNDS[l]);
+      await pause(180);
+    }
+    await pause(250);
+    await speakWait(pronounceSpeech(word));
+    $("soundOutBtn").disabled = false;
+    soundingOut = false;
+  }
+  $("soundOutBtn").addEventListener("click", soundOut);
+
+  // ---------- Kids' levels: listen and repeat, with the kid's own voice ----------
+  // Clara says the word, the kid says it, and they hear themselves next to Clara. The recording stays on the device:
+  // it's played back once and thrown away, never saved or sent anywhere.
+  const SAY_IT_SECONDS = 2.5;
+  const YOUR_TURN = "Your turn! Say it!";
+  const HERES_YOU = "Here's you!";
+  let sayingIt = false;
+  async function sayItTurn() {
+    const word = game && game.word;
+    if (!word || sayingIt) return;
+    if (!navigator.mediaDevices || !window.MediaRecorder) return showToast("🎤 Recording isn't available in this browser.");
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch (e) { return showToast("🎤 The microphone isn't allowed. You can turn it on in the browser's settings."); }
+    sayingIt = true;
+    quietWordCard();
+    const btn = $("sayItBtn");
+    btn.disabled = true;
+    try {
+      await speakWait(pronounceSpeech(word));
+      await speakWait(YOUR_TURN);
+      // Listen for a couple of seconds
+      const rec = new MediaRecorder(stream);
+      const chunks = [];
+      rec.ondataavailable = (e) => chunks.push(e.data);
+      const stopped = new Promise((r) => (rec.onstop = r));
+      btn.textContent = "🔴 Listening...";
+      btn.classList.add("listening");
+      rec.start();
+      await pause(SAY_IT_SECONDS * 1000);
+      rec.stop();
+      await stopped;
+      btn.classList.remove("listening");
+      btn.textContent = "🎤 Say it!";
+      // Their voice, then Clara's again
+      const url = URL.createObjectURL(new Blob(chunks, { type: rec.mimeType || "audio/webm" }));
+      await speakWait(HERES_YOU);
+      await playUrlWait(url);
+      URL.revokeObjectURL(url);
+      await pause(300);
+      await speakWait(pronounceSpeech(word));
+    } finally {
+      stream.getTracks().forEach((track) => track.stop()); // the microphone turns off right away
+      btn.classList.remove("listening");
+      btn.textContent = "🎤 Say it!";
+      btn.disabled = false;
+      sayingIt = false;
+    }
+  }
+  $("sayItBtn").addEventListener("click", sayItTurn);
+
   // ---------- Kids' levels: every right letter gets a little celebration ----------
   function celebrateLetter(letter) {
     document.querySelectorAll("#wordBox .slot").forEach((slot, i) => { if (game.word[i] === letter) slot.classList.add("found"); });
@@ -5993,7 +6229,7 @@
     if (game.balloonTurns.includes(game.history.length)) changeBalloon();
     if ((!correct || bribe) && game.mode.lives - game.wrong === 1) return lastChance();
     if (bribe) return;
-    if (game.info.pic && !game.mode.pictureFirst && !correct && game.wrong === PICTURE_AFTER) {
+    if (game.info.pic && !correct && game.wrong === (game.help ? game.help.picAfter : game.mode.pictureFirst ? -1 : PICTURE_AFTER)) {
       play("pop");
       return say("pip", "Psst! Here's a picture to help!");
     }
@@ -6081,6 +6317,7 @@
     recordStats(game.won);
     if (game.daily) recordDaily(game.won);
     if (game.mode.kid) recordKidWord(game.won);
+    if (game.help) recordKidLevel();
     logRival(game.opponent, { w: game.word, m: game.modeKey, r: rescue ? "rescued" : solved ? "won" : "lost" });
     endWorld();
     showWordCard();
@@ -6133,7 +6370,7 @@
     $("askBtn").classList.toggle("hidden", !game.mode.fewKeys || game.over);
 
     // Picture clue (little kids' words): a helping hand once they're halfway through their guesses
-    const showPic = game.info.pic && (game.over || game.mode.pictureFirst || game.wrong >= PICTURE_AFTER);
+    const showPic = game.info.pic && (game.over || game.wrong >= (game.help ? game.help.picAfter : game.mode.pictureFirst ? 0 : PICTURE_AFTER));
     $("picHint").textContent = showPic ? game.info.pic : "";
     const swing = $("swing");
     if (swing.getAttribute("dur") !== SWING_SPEED[mood]) swing.setAttribute("dur", SWING_SPEED[mood]);
@@ -6201,6 +6438,7 @@
     }
   }
   window.addEventListener("hashchange", route);
+  initKidOptions();
   renderHome();
   setView("pad");
   route();
